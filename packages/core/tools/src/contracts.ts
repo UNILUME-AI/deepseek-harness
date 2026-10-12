@@ -21,8 +21,12 @@ export interface ToolOutputDefinition {
   readonly schema: JsonSchemaNode
   /** Pure projection from validated arguments and value to Native/model content. */
   render(args: unknown, value: JsonValue): ContentBlock[]
-  /** Pure replayable presentation projection for native and nested calls. */
-  presentationMeta?(args: unknown, value: JsonValue): JsonValue
+  /**
+   * Pure replayable presentation projection for native and nested calls.
+   * `exec` is the execution the body received. Returning `undefined` attaches
+   * no presentation metadata to that result.
+   */
+  presentationMeta?(args: unknown, value: JsonValue, exec: Readonly<ToolExecution>): JsonValue | undefined
 }
 
 /**

@@ -682,13 +682,15 @@ export class ToolExecutionPipeline {
     const content = snapshotProjection(tool.name, 'render', rendered)
     let meta: JsonValue | undefined
     if (tool.output.presentationMeta !== undefined) {
-      let projected: JsonValue
+      let projected: JsonValue | undefined
       try {
-        projected = tool.output.presentationMeta(exec.arguments, value)
+        projected = tool.output.presentationMeta(exec.arguments, value, exec)
       } catch (error: unknown) {
         throw projectionError(tool.name, 'presentationMeta', error)
       }
-      meta = snapshotProjection(tool.name, 'presentationMeta', projected)
+      // `undefined` opts one call out of presentation metadata; any other
+      // non-lossless value remains an invalid-output failure.
+      if (projected !== undefined) meta = snapshotProjection(tool.name, 'presentationMeta', projected)
     }
     const concludesTurn = this.concludingExecutions.has(exec)
     return this.markCanonical(exec, this.materializeFinalResult({

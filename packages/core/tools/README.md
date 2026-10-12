@@ -102,7 +102,7 @@ A tool’s `projectContent` installs execution-prepared content before post-exec
 
 ### Host presentation descriptors
 
-A tool can retain pure `presentCall()` and `presentResult()` methods for Host-local consumers. The built-in Web Client does not consume those values. It selects a renderer through `tool.call.toolview` and derives card props from raw call arguments, result content, failure state, and persisted metadata. The [Web tool UI package](../../client/ui-tool/README.md) owns client-side card rendering and `tool.call.toolview` registration.
+A tool can retain pure `presentCall()` and `presentResult()` methods for Host-local consumers. `output.presentationMeta(args, value, exec)` projects one replayable JSON payload persisted on the result for top-level calls only; `exec` is the execution the body received, and returning `undefined` attaches none for that call. The built-in Web Client does not consume those values. It selects a renderer through `tool.call.toolview` and derives card props from raw call arguments, result content, failure state, and persisted metadata. The [Web tool UI package](../../client/ui-tool/README.md) owns client-side card rendering and `tool.call.toolview` registration.
 
 -----
 
