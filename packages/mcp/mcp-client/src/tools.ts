@@ -114,10 +114,10 @@ export type McpSiblingCall = (rawName: string, args: Record<string, unknown>, ex
  * model-facing description and input schema and wrap the forwarded call — for
  * example to convert a model's normalized pointer coordinates to the upstream
  * pixel convention before calling. It must preserve `name` and `rawName`
- * identity and return the complete replacement options. Omission registers
- * the upstream tool verbatim.
+ * identity and return the complete replacement options, or return undefined
+ * to omit the tool from registration. Without a configured decorator, the upstream tool registers verbatim.
  */
-export type McpToolDecorator = (tool: McpToolDefinitionOptions, callSibling: McpSiblingCall) => McpToolDefinitionOptions
+export type McpToolDecorator = (tool: McpToolDefinitionOptions, callSibling: McpSiblingCall) => McpToolDefinitionOptions | undefined
 
 /**
  * Registration failed after the prior generation was removed and partial
@@ -226,17 +226,19 @@ export async function syncTools(
   // Phase 1: fetch and build the next generation without touching the registry.
   const definitions = new Map<string, { rawName: string; definition: ToolDefinition }>()
   const sends = new Map<string, McpToolSend>()
+  const seen = new Set<string>()
   const response = client.getServerCapabilities()?.tools === undefined
     ? { tools: [] }
     : await client.listTools(undefined, { cacheMode: 'refresh', signal: opts.signal })
   const outputValidators = new AjvJsonSchemaValidator()
   for (const tool of response.tools) {
     const publicName = publicToolName(opts.serverName, tool.name)
-    if (definitions.has(publicName)) {
+    if (seen.has(publicName)) {
       throw new Error(
         `mcp-client(${opts.serverName}): server listed tool "${tool.name}" more than once — invalid tool list`,
       )
     }
+    seen.add(publicName)
     if (publicName === opts.loader?.name) {
       ctx.logger.warn(`mcp-client(${opts.serverName}): server tool "${tool.name}" is not offered because its name is the on-demand loader's`)
       continue
@@ -297,12 +299,13 @@ export async function syncTools(
       },
     }
     const decorate = opts.decorateTool
-    definitions.set(publicName, { rawName: tool.name, definition: createMcpToolDefinition(ctx, decorate === undefined
+    const decorated = decorate === undefined
       ? options
       : decorate(options, (rawName, args, execution) => client.callTool(
         { name: rawName, arguments: args },
         { signal: AbortSignal.any([execution.signal, opts.signal]), timeout: opts.toolCallTimeoutMs },
-      ))) })
+      ))
+    if (decorated !== undefined) definitions.set(publicName, { rawName: tool.name, definition: createMcpToolDefinition(ctx, decorated) })
   }
 
   // Phase 2: swap generations — but only for a generation still entitled to

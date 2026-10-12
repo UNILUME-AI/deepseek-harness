@@ -77,6 +77,7 @@ import { DesktopBackgroundNotice } from './background-notice.ts'
 import { CredentialVault } from './credential-vault.ts'
 import { registerCredentialHandlers } from './credential-ipc.ts'
 import { createCredentialRequestHandler } from './credential-host.ts'
+import { SidebarBrowserRelay, listenSidebarBrowserRelay, type SidebarBrowserRelayListener } from './sidebar-browser-relay.ts'
 
 let focusPrimaryWindow = (): void => {}
 let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
@@ -148,6 +149,12 @@ async function waitForOperationReports(): Promise<void> {
     if (!exited) console.error('dsh desktop: operation report Worker has not exited; continuing shutdown')
   } finally { clearTimeout(timer) }
 }
+let sidebarBrowserListener: Promise<SidebarBrowserRelayListener | undefined> = Promise.resolve(undefined)
+let sidebarBrowserClosing: Promise<void> | undefined
+let sidebarBrowserClosed = process.platform === 'win32'
+const closeSidebarBrowser = (): Promise<void> => sidebarBrowserClosing ??= sidebarBrowserListener
+  .then(listener => listener?.close())
+  .finally(() => { sidebarBrowserClosed = true })
 
 function persistCrashReport(error: unknown, source: CrashReportSource): Promise<string | undefined> {
   const directory = app.getPath('logs')
@@ -188,6 +195,7 @@ function reportFatal(error: unknown, source: CrashReportSource): void {
     console.error(failure)
     shuttingDown = true
     await stopOperationReports()
+    await closeSidebarBrowser().catch((closeError: unknown) => { console.error(closeError) })
     app.exit(1)
   })
 }
@@ -414,7 +422,18 @@ async function main(): Promise<void> {
     return result.environment
   })
   let hostEnvironment: NodeJS.ProcessEnv = process.env
-  const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
+  const prepareHostEnvironment = async (): Promise<void> => {
+    const [environment, listener] = await Promise.all([loginShell, sidebarBrowserListener])
+    // Sidebar profiles read the shell-owned executable, socket, and authentication token.
+    hostEnvironment = listener === undefined ? environment : {
+      ...environment,
+      DSH_SIDEBAR_BROWSER_SOCKET: listener.socketPath,
+      DSH_SIDEBAR_BROWSER_TOKEN: listener.socketToken,
+      DSH_SIDEBAR_BROWSER_EXECUTABLE: development
+        ? join(app.getAppPath(), 'resources', 'sidebar-browser-connect')
+        : join(process.resourcesPath, 'sidebar-browser-connect'),
+    }
+  }
   let quitting = false
   let startup: Promise<void> | undefined
   let workspaceRecovery: Promise<void> | undefined
@@ -504,6 +523,18 @@ async function main(): Promise<void> {
   const browserGuests = new DesktopBrowserGuests(() => hostUrl, join(app.getPath('sessionData'), 'Partitions'))
   // The renderer answers pre-fill visibility queries from its own activation mirror.
   const rendererVisibility = new RendererVisibility(ipcMain)
+  // Playwright MCP's extension relay reaches the visible Sidebar tab through this Unix socket;
+  // the stand-in executable is a POSIX shell script, so Windows has no Sidebar browser tools.
+  if (process.platform !== 'win32') {
+    sidebarBrowserListener = listenSidebarBrowserRelay(new SidebarBrowserRelay({
+      primary: () => mainWindow,
+      guests: browserGuests,
+      confirmVisible: (owner, lease) => rendererVisibility.confirm(owner, lease),
+    })).catch((error: unknown) => {
+      console.error('desktop sidebar browser: relay socket failed', error)
+      return undefined
+    })
+  }
   const vault = new CredentialVault(app.getPath('userData'))
   let injections: readonly unknown[] = []
   let welcomeBackend: DesktopWelcomeBackend | undefined
@@ -1644,11 +1675,17 @@ async function main(): Promise<void> {
       }),
       platformView.dispose(),
       disposeFileDrag(),
+      closeSidebarBrowser(),
     ].map(cleanup => cleanup.catch((error: unknown) => { console.error(error) })))
       .then(() => { app.quit() })
   }
   app.on('before-quit', (event) => {
     if (shellInstallerOwnsQuit) {
+      if (!sidebarBrowserClosed) {
+        event.preventDefault()
+        void closeSidebarBrowser().catch((error: unknown) => { console.error(error) }).finally(() => { app.quit() })
+        return
+      }
       shuttingDown = true
       quitConfirmation.dispose()
       backgroundNotice?.dispose()
@@ -1660,7 +1697,10 @@ async function main(): Promise<void> {
       void platformView.dispose().catch((error: unknown) => { console.error(error) })
       return
     }
-    if (quitting) return
+    if (quitting) {
+      if (!sidebarBrowserClosed) event.preventDefault()
+      return
+    }
     event.preventDefault()
     if (skipQuitConfirmation || sessionEnding) { finishQuit(); return }
     void quitConfirmation.confirm().then((approved) => {
@@ -1744,5 +1784,6 @@ if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unk
   console.error(error)
   shuttingDown = true
   await stopOperationReports()
+  await closeSidebarBrowser().catch((closeError: unknown) => { console.error(closeError) })
   app.exit(1)
 })
