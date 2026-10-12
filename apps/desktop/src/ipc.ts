@@ -3,8 +3,8 @@ import type { DesktopFileActions } from '@deepseek-ai/dsh-client-ui-file-actions
 
 export type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import type { DesktopChannelBridge, DesktopChannelState } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import type { DesktopKeyboardApi, DesktopShortcutsApi } from '@deepseek-ai/dsh-client-shortcuts/protocol'
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import type { DesktopBrowserBridge, DesktopCredentialsBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
 import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/types'
@@ -31,6 +31,8 @@ export const DESKTOP_IPC = {
   browserDeactivated: 'dsh-desktop:browser-deactivated',
   browserVisibilityQuery: 'dsh-desktop:browser-visibility-query',
   browserVisibilityAnswer: 'dsh-desktop:browser-visibility-answer',
+  browserClearSite: 'dsh-desktop:browser-clear-site',
+  browserClearAllSites: 'dsh-desktop:browser-clear-all-sites',
   directoryPick: 'dsh-desktop:directory-pick',
   fileDragPrepare: 'dsh-desktop:file-drag-prepare',
   fileDragCancel: 'dsh-desktop:file-drag-cancel',
@@ -144,4 +146,20 @@ export function assertDesktopSender(event: IpcMainInvokeEvent | IpcMainEvent, ho
   if (url.protocol !== `${SCHEME}:` || !hostnames.includes(url.hostname)) {
     throw new Error('dsh desktop: rejected IPC from an unowned renderer')
   }
+}
+
+/**
+ * Reject IPC that does not come from the application's primary window main frame.
+ * @param event - IPC caller.
+ * @param primary - current application window.
+ * @returns the primary window for operations that need more than sender identity.
+ */
+export function assertPrimarySender(event: IpcMainInvokeEvent, primary: () => BrowserWindow | undefined): BrowserWindow {
+  assertDesktopSender(event, ['app'])
+  const window = primary()
+  if (window === undefined || window.isDestroyed() || event.sender !== window.webContents
+    || event.senderFrame !== window.webContents.mainFrame) {
+    throw new Error('dsh desktop: rejected IPC from an unowned renderer')
+  }
+  return window
 }
