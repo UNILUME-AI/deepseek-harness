@@ -31,7 +31,7 @@ kind: "package-library"
 
 所有权失败抛出 `BrowserSessionError`，与封闭的 `BROWSER_SESSION_ERROR_CODES` 列表一同导出：`BROWSER_OWNER_NOT_LIVE` 表示所有者失效或提供方正在释放，`BROWSER_LOCKED` 表示独占附加出现第二个所有者，`BROWSER_CLOSED` 表示操作因其 Session 的浏览器关闭而中断，`BROWSER_CLEANUP_FAILED` 表示 `dispose()` 失败，其 `cause` 是汇总各项关闭失败的 `AggregateError`，`BROWSER_FOREIGN_SESSION` 表示没有自己连接的 Session 发起了 MCP 调用，或者某个浏览器工具调用所用的定义并非由调用方 Session 自己的连接注册，例如子 Session 调用它从父级 Session 的浏览器继承的工具，无论处于哪种工具根注册表之下。取消等待且中止原因不是 `Error` 时，以带 `ABORTED` 代码的 `AbortError` 拒绝。
 
-MCP 提供方使用 `@deepseek-ai/dsh-experimental-browser-use-runtime/mcp` 中的 `mountSessionMcp`，提供固定服务器名称、可执行文件、参数与所有权策略。挂载上下文必须提供 `workingDirectory`。获取连接时通过[工作目录服务](../../session/working-directory/README.zh.md)验证或恢复当前目录，并将其设为 MCP 服务器进程的初始目录。Session 后续选择其他目录时，保留的服务器继续使用该目录。辅助库在每个后续 Agent 的 `agent/created` 事件中等待一次有作用域的客户端启动与发现尝试。Agent 创建或恢复在发现完成后结束，随后才运行排队输入；成功的客户端跨轮次归该 Session 所有。
+MCP 提供方使用 `@deepseek-ai/dsh-experimental-browser-use-runtime/mcp` 中的 `mountSessionMcp`，提供固定服务器名称、可执行文件、参数与所有权策略。挂载上下文必须提供 `workingDirectory`。获取连接时通过[工作目录服务](../../session/working-directory/README.zh.md)验证或恢复当前目录，并将其设为 MCP 服务器进程的初始目录。Session 后续选择其他目录时，保留的服务器继续使用该目录。辅助库在每个后续 Agent 的 `agent/created` 事件中等待一次有作用域的客户端启动与发现尝试。Agent 创建或恢复在发现完成后结束，随后才运行排队输入；成功的客户端跨轮次归该 Session 所有。提供方还可以提供一个按工具的适配器（`decorateTool`），改写其 Session 发现的工具的模型可见定义与转发参数。
 
 附加连接被占用时，本次激活永久跳过启动，但其他工作继续运行。连接释放不会触发被跳过激活的重试；新创建或恢复的 Agent 可以获取连接。启动失败或取消会拒绝 Agent 创建或恢复，并触发包含客户端清理的创建回滚。重连已禁用。加载或重新加载提供方只作用于后续的 Agent 激活。
 

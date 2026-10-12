@@ -7,6 +7,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/types'
 import * as McpClient from '@deepseek-ai/dsh-mcp-client'
 import type { McpConnectionStatusHandle } from '@deepseek-ai/dsh-mcp-client'
+import type { McpToolDecorator } from '@deepseek-ai/dsh-mcp-client'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import type { Scope } from '@deepseek-ai/dsh-scope'
 import { BrowserSessionError, SessionResources } from './index.ts'
@@ -15,6 +16,8 @@ import { ToolContextUnavailableError, ToolRegistryUnavailableError } from '@deep
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-working-directory'
+
+export type { McpSiblingCall, McpToolDecorator, McpToolDefinitionOptions } from '@deepseek-ai/dsh-mcp-client'
 
 /** Browser launch settings shared by the MCP integrations. */
 export interface BrowserMcpLaunchConfig {
@@ -87,6 +90,13 @@ export interface SessionMcpOptions {
   env?: Record<string, string> | (() => Promise<Record<string, string>>)
   /** Per-call timeout override; omission retains the MCP client default. */
   toolCallTimeoutMs?: number
+  /**
+   * Optional registration-time adaptation for every upstream tool this Session
+   * discovers, letting a provider rewrite model-facing definitions and
+   * forwarded arguments (for example pointer coordinate spaces). Omission
+   * registers upstream tools verbatim.
+   */
+  decorateTool?: McpToolDecorator
 }
 
 interface ClientState {
@@ -185,6 +195,7 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
             ...options.env === undefined ? {} : { env: typeof options.env === 'function' ? await options.env() : options.env },
             cwd: await workingDirectory.ensure(agent, signal),
             ...options.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: options.toolCallTimeoutMs },
+            ...options.decorateTool === undefined ? {} : { decorateTool: options.decorateTool },
             failOnStartupError: true,
             reconnect: { enabled: false },
           })).ready

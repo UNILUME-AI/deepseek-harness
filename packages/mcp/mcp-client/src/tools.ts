@@ -34,6 +34,8 @@ export interface ToolBridgeOptions {
   toolCallTimeoutMs: number
   /** Generation cancellation combined with each tool execution's signal. */
   signal: AbortSignal
+  /** Optional per-tool adaptation applied at every tool synchronization before registration. */
+  decorateTool?: McpToolDecorator
   /**
    * Remove secret values from tool-call failures before they reach callers;
    * a failure keeps its `name` and `code`.
@@ -92,6 +94,30 @@ export interface McpCallRecovery {
    */
   publish(sends: ReadonlyMap<string, McpToolSend>): void
 }
+
+/**
+ * Invoke another tool on the same MCP connection while one tool executes.
+ * The sibling call bypasses ToolRuntime guards, approval, and the Session log,
+ * so decorators must restrict it to read-only helper calls. The sibling result
+ * is the unvalidated external MCP result; the caller owns interpretation and
+ * error handling.
+ * @param rawName - upstream tool name as listed by the server.
+ * @param args - arguments sent verbatim to the sibling tool.
+ * @param execution - the exact invocation requesting the sibling call.
+ * @returns the raw MCP result of the sibling call.
+ */
+export type McpSiblingCall = (rawName: string, args: Record<string, unknown>, execution: ToolExecution) => Promise<unknown>
+
+/**
+ * Registration-time adaptation for one discovered upstream tool, applied by
+ * {@link syncTools} at every synchronization. The adapter may rewrite the
+ * model-facing description and input schema and wrap the forwarded call — for
+ * example to convert a model's normalized pointer coordinates to the upstream
+ * pixel convention before calling. It must preserve `name` and `rawName`
+ * identity and return the complete replacement options. Omission registers
+ * the upstream tool verbatim.
+ */
+export type McpToolDecorator = (tool: McpToolDefinitionOptions, callSibling: McpSiblingCall) => McpToolDefinitionOptions
 
 /**
  * Registration failed after the prior generation was removed and partial
@@ -254,7 +280,7 @@ export async function syncTools(
       return { isError: true, content: [{ type: 'text', text: opts.redact(extractText(result.content as JsonValue[], tool.name)) }] }
     }
     sends.set(tool.name, send)
-    definitions.set(publicName, { rawName: tool.name, definition: createMcpToolDefinition(ctx, {
+    const options: McpToolDefinitionOptions = {
       name: publicName,
       rawName: tool.name,
       description: tool.description ?? '',
@@ -269,7 +295,14 @@ export async function syncTools(
           return await sendAgain(tool.name, error, args, execution, opts.toolCallTimeoutMs)
         }
       },
-    }) })
+    }
+    const decorate = opts.decorateTool
+    definitions.set(publicName, { rawName: tool.name, definition: createMcpToolDefinition(ctx, decorate === undefined
+      ? options
+      : decorate(options, (rawName, args, execution) => client.callTool(
+        { name: rawName, arguments: args },
+        { signal: AbortSignal.any([execution.signal, opts.signal]), timeout: opts.toolCallTimeoutMs },
+      ))) })
   }
 
   // Phase 2: swap generations — but only for a generation still entitled to

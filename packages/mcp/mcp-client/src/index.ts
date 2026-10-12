@@ -24,6 +24,7 @@ import { hasOAuthWithAuthorizationHeader, StdioSchema, StreamableHttpSchema } fr
 import type { ConfigInput } from './config.ts'
 import { registerServerContext } from './server-context.ts'
 import { registerStatusCell } from './status.ts'
+import type { McpToolDecorator } from './tools.ts'
 import { McpOAuthCredentials } from './oauth-credentials.ts'
 import type { McpOAuthConfig } from './oauth-options.ts'
 // Side-effect type import: declaration-merges `ctx.tools` onto Context.
@@ -32,7 +33,7 @@ import type {} from '@deepseek-ai/dsh-tools'
 export { createMcpToolDefinition } from './tools.ts'
 export { McpLocalError, McpToolError } from './diagnostic.ts'
 export type { McpLocalErrorCode, McpToolErrorCode } from './diagnostic.ts'
-export type { McpResult, McpToolDefinitionOptions } from './tools.ts'
+export type { McpResult, McpSiblingCall, McpToolDecorator, McpToolDefinitionOptions } from './tools.ts'
 export type { ReconnectConfig, ResolvedReconnectPolicy } from './connection.ts'
 export type { ConfigInput } from './config.ts'
 export { McpClientHost } from './host.ts'
@@ -94,6 +95,13 @@ export interface StdioConfig {
   toolLoading: 'eager' | 'on-demand'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
+  /**
+   * Optional registration-time adaptation for every discovered tool, used by
+   * programmatic provider runtimes to rewrite model-facing definitions and
+   * forwarded arguments. Intended for programmatic callers only; a
+   * non-function value rejects plugin activation.
+   */
+  decorateTool?: McpToolDecorator
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -130,6 +138,13 @@ export interface StreamableHttpConfig {
   toolLoading: 'eager' | 'on-demand'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
+  /**
+   * Optional registration-time adaptation for every discovered tool, used by
+   * programmatic provider runtimes to rewrite model-facing definitions and
+   * forwarded arguments. Intended for programmatic callers only; a
+   * non-function value rejects plugin activation.
+   */
+  decorateTool?: McpToolDecorator
 }
 
 /** Configuration for one stdio or Streamable HTTP MCP server. */
@@ -149,6 +164,11 @@ export const Config = z.union([StdioSchema, StreamableHttpSchema]) as z<ConfigIn
  * @returns startup readiness after connection and initial tool discovery settle.
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
+  // Fail loud at load: a programmatically supplied tool adapter that is not a
+  // function can never succeed; YAML configuration never carries this field.
+  if (config.decorateTool !== undefined && typeof config.decorateTool !== 'function') {
+    throw new Error(`mcp-client(${config.serverName}): decorateTool must be a function when provided`)
+  }
   if (hasOAuthWithAuthorizationHeader(config)) {
     throw new Error('MCP OAuth and an Authorization header cannot be configured together')
   }

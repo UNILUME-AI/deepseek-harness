@@ -239,6 +239,7 @@ export function startConnection(
           recovery: { refusal: error => refusal(record, error), publish: (next) => { sends = next } },
           ...binding.redacting ? { redact: (text: string) => binding.redact(text) } : {},
           ...loader === undefined ? {} : { loader },
+          ...config.decorateTool === undefined ? {} : { decorateTool: config.decorateTool },
           registrar: status,
         }, disposers, () => isCurrent(record))
       })
