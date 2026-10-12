@@ -39,8 +39,10 @@ import { buildCuaAnimator } from './build-cua-animator.ts'
 import { verifyWindowsCuaHelper } from './verify-windows-cua-helper.ts'
 import { downloadRuntimeNpmPackage } from '../../../scripts/primary-runtime/prepare.ts'
 import { selectOfficeEngine } from '../../../scripts/libreoffice-packages.mjs'
+import { stageLocalPacksRuntimeMetadata } from '../../../scripts/local-packs.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
+const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
 const BUILD_PATHS = resolveDesktopTargetBuildPaths()
 const DSH_OUTPUT_ROOT = BUILD_PATHS.dsh
 const BUILD_ROOT = mkdtempSync(join(tmpdir(), 'dsh-desktop-runtime-'))
@@ -162,6 +164,7 @@ async function main(): Promise<void> {
         }, join(DSH_OUTPUT_ROOT, 'node_modules', 'sharp'), BUILD_PATHS.downloads)
       }
     })
+    stageLocalPacksRuntimeMetadata(REPOSITORY_ROOT, DSH_OUTPUT_ROOT)
     writeFileSync(join(DSH_OUTPUT_ROOT, 'package.json'), `${JSON.stringify({
       name: '@deepseek-ai/dsh-desktop-runtime', private: true, version: release.version, type: 'module',
       dependencies: Object.fromEntries(packageSet.packages.map(entry => [entry.name, entry.version])),

@@ -12,8 +12,8 @@
   en: e14684546258a021
   zh: 45d3ad907ac991e5
 /desktop-packaging/table-of-contents:
-  en: b0f12f6df70ce59e
-  zh: ebdce941d926e9f3
+  en: 2e7a187d7d3c7405
+  zh: a8253c1c55144270
 /desktop-packaging/choose-a-build-path:
   en: a910dcde9b562c3f
   zh: d61429eebc27446f
@@ -45,8 +45,11 @@
   en: 5112146456cbf925
   zh: 17ed5833357559f3
 /desktop-packaging/directory-builds-and-preparation:
-  en: 5860c306375ddd63
-  zh: a76e3cdbbe25c79e
+  en: 987213af4dcf7d33
+  zh: 1a5ba65059ca6c9c
+/desktop-packaging/local-packs:
+  en: 446ecdb810bc01b8
+  zh: 363e9bfc370eaa05
 /desktop-packaging/local-official-bundles-from-a-loopback-registry:
   en: b42f103358d0dfd7
   zh: a534164ad9eb00da

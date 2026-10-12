@@ -5,7 +5,7 @@ export type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-
 import type { DesktopChannelBridge, DesktopChannelState } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import type { DesktopKeyboardApi, DesktopShortcutsApi } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { IpcMainInvokeEvent } from 'electron'
-import type { DesktopBrowserBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
+import type { DesktopBrowserBridge, DesktopCredentialsBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
 import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/types'
 
@@ -49,6 +49,10 @@ export const DESKTOP_IPC = {
   sharedTexture: 'dsh-desktop:shared-texture',
   sharedTextureImported: 'dsh-desktop:shared-texture-imported',
   sharedTextureReleased: 'dsh-desktop:shared-texture-released',
+  credentialsList: 'dsh-desktop:credentials-list',
+  credentialsAdd: 'dsh-desktop:credentials-add',
+  credentialsRemove: 'dsh-desktop:credentials-remove',
+  credentialsFill: 'dsh-desktop:credentials-fill',
 } as const
 
 /** Desktop release update state rendered by desktop-owned UI. */
@@ -100,6 +104,7 @@ export interface DshDesktopProductApi {
   readonly protocolVersion: 1
   readonly browser: DesktopBrowserBridge
   readonly fileDrag: DesktopFileDrag
+  readonly credentials: DesktopCredentialsBridge
   readonly keyboard: DesktopKeyboardApi
   readonly shortcuts: DesktopShortcutsApi
   /**
