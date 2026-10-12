@@ -85,7 +85,8 @@ class PresentationRuntime extends PtcRuntime {
   run(): Promise<never> { return Promise.reject(new Error('Unexpected PTC execution in a presentation test')) }
 }
 
-async function load(exclusive = false, mode?: string, toolCallTimeoutMs?: number, toolOrder?: string[], rootRegistry: 'native' | 'ptc' = 'native') {
+async function load(exclusive = false, mode?: string, toolCallTimeoutMs?: number, toolOrder?: string[], rootRegistry: 'native' | 'ptc' = 'native',
+  env?: () => Promise<Record<string, string>>) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-browser-mcp-'))
   roots.push(root)
   const model = new FixtureModel()
@@ -96,7 +97,7 @@ async function load(exclusive = false, mode?: string, toolCallTimeoutMs?: number
     ['fs', LocalFileSystem], ['workingDirectory', WorkingDirectory],
     ['model', { inject: ['llm'], apply(ctx: Context) { ctx.effect(() => ctx.llm.registerAdapter(['fixture'], model)) } }],
     ['browser', { inject: ['browserUse', 'agents', 'tools', 'systemPrompt', 'workingDirectory'], apply(ctx: Context) {
-      mountSessionMcp(ctx, { name: 'browser-fixture', exclusive, command: process.execPath, args: [fixture, root, ...mode === undefined ? [] : [mode]], ...toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs, env: {} } })
+      mountSessionMcp(ctx, { name: 'browser-fixture', exclusive, command: process.execPath, args: [fixture, root, ...mode === undefined ? [] : [mode]], ...toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs, env: {} }, ...env === undefined ? {} : { env } })
     } }],
   ])
   const configPath = join(root, 'cordis.yml')
@@ -740,4 +741,15 @@ describe('Session MCP Loader composition', () => {
     expect((await execute(ctx, existing.agent)).isError).toBe(true)
     expect((await execute(ctx, future.agent)).isError).toBe(false)
   })
+})
+
+it('resolves startup environment per acquisition and releases an exclusive reservation after resolution fails', async () => {
+  const env = vi.fn<() => Promise<Record<string, string>>>().mockRejectedValueOnce(new Error('fixture credential unavailable')).mockResolvedValue({})
+  const { ctx, root } = await load(true, undefined, undefined, undefined, 'native', env)
+  await expect(ctx.agents.create({ sessionId: SessionId('missing-credential') })).rejects.toThrow('fixture credential unavailable')
+  await expect(events(root)).rejects.toMatchObject({ code: 'ENOENT' })
+  const handle = await ctx.agents.create({ sessionId: SessionId('resolved-credential') })
+  expect(ctx.tools.schemas(handle.agent).some(tool => tool.name === TOOL)).toBe(true)
+  expect(env).toHaveBeenCalledTimes(2)
+  await handle.dispose()
 })
