@@ -12,8 +12,8 @@
   en: 4f2d50107db6c4f8
   zh: ea7ccfcce8f1849e
 /deepseek-ai-dsh-client-ui-chat/table-of-contents:
-  en: 5ee429751fcbeb4f
-  zh: 981a37018b6cae3a
+  en: 2b2174ba30fabd1a
+  zh: be8ed81755f2aa32
 /deepseek-ai-dsh-client-ui-chat/reference-previews:
   en: ee4f75a34f524c1c
   zh: 8162bc6665dd0d3a
@@ -24,8 +24,11 @@
   en: 5edc1160b55e1183
   zh: 7efbc2e2f3080cc9
 /deepseek-ai-dsh-client-ui-chat/inherited-history-divider:
-  en: c26cf0015dd2c10f
-  zh: 8a0d8662c89a3fa8
+  en: 59475407b314f0f1
+  zh: 9a6a761b2f20a260
+/deepseek-ai-dsh-client-ui-chat/approval-argument-detail:
+  en: 32dd9a67378917fd
+  zh: 46d622ae79447f2b
 /deepseek-ai-dsh-client-ui-chat/turn-token-usage:
   en: b36906686f3aefa7
   zh: 087741aa57c8988a

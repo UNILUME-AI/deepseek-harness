@@ -20,6 +20,7 @@ File-mention providers receive the viewed Session ID with the closing-turn owner
 - [Hidden Chat rows](#system-prompt-row)
 - [Command and failure rows](#command-and-failure-rows)
 - [Inherited history divider](#inherited-history-divider)
+- [Approval argument detail](#approval-argument-detail)
 - [Turn token usage](#turn-token-usage)
 - [Completed-turn footer](#completed-turn-footer)
 - [Turn Process Folding](#turn-process-folding)
@@ -84,6 +85,13 @@ Chat adapts Markdown targets at `MarkdownDelegateProvider.getTriggerProps`. The 
 ## Inherited history divider
 
 A forked Session, such as a fork subagent or a branched conversation, shows a divider labelled “Inherited history above” at its latest inherited `session/end-seed` marker, between the copied history and the Session's own messages. The caption starts with the branch glyph that the branch action uses. A cut inside a Turn keeps the divider outside that Turn's process folding. The divider appears once the history page that holds the marker is loaded, so a long inherited history may show it only after scrolling up. Sessions without inherited history and rewind children (`origin: 'rewind'`), whose inherited prefix is the conversation's own history, show no divider. While the Conversation [keeps inherited history folded](../ui-conversation/README.md#inherited-history-fold), the Chat starts at the divider, hides its **Load earlier** control, requests no older pages, and leaves the whole-log outline out of the turn rail.
+
+-----
+
+<a id="approval-argument-detail"></a>
+## Approval argument detail
+
+An approval whose correlated Tool call carries a string `command` shows that command and nothing else. Otherwise non-empty JSON-object arguments render structurally in argument order: top-level scalars as `key: value` lines, scalar arrays joined inline, and object arrays as a horizontally scrollable table whose columns are the union of the shown rows' keys in first-seen order — cells of absent keys stay empty, scalar-array cells join inline, and nested values render as compact JSON. Display bounds: each displayed value, field name, and column name is cut at 200 code points with an ellipsis; a table renders at most 50 rows and 20 columns, a scalar array joins at most 50 items, and at most 50 top-level fields appear. Cut rows, columns, array items, and fields report the omitted count (the English notice copy is singular or plural by count); a cut string or nested JSON only gets an ellipsis. Nested compact JSON stops serializing at 2,000 characters instead of materializing the full text first. Malformed, non-object, and empty arguments render nothing.
 
 -----
 

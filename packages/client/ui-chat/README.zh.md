@@ -20,6 +20,7 @@ kind: "package-reference"
 - [Chat 隐藏的行](#system-prompt-row)
 - [指令与失败行](#command-and-failure-rows)
 - [继承历史分隔线](#inherited-history-divider)
+- [审批参数详情](#approval-argument-detail)
 - [轮次 token 用量](#turn-token-usage)
 - [已完成轮次的页脚](#completed-turn-footer)
 - [轮次过程折叠](#turn-process-folding)
@@ -84,6 +85,13 @@ Chat 在 `MarkdownDelegateProvider.getTriggerProps` 接入处适配 Markdown 目
 ## 继承历史分隔线
 
 分叉产生的会话（例如 fork 子智能体或分支出的对话）在最后一个继承的 `session/end-seed` 标记处显示一条标注“以上为继承的历史消息”的分隔线，把复制来的历史与该会话自己的消息分开。标注以“在新对话中分支”操作所用的分支图标开头。切点位于某个 Turn 内部时，分隔线留在该 Turn 的过程折叠之外。分隔线在包含标记的历史页加载后才出现，因此继承历史较长时，可能要向上滚动才能看到。没有继承历史的会话以及回退子会话（`origin: 'rewind'`，其继承前缀就是这段对话自己的历史）不显示分隔线。当 Conversation [折叠继承历史](../ui-conversation/README.zh.md#inherited-history-fold)时，Chat 从分隔线开始显示，隐藏**加载更早**控件，不请求更早的页，轮次导航也不合并整段日志的大纲。
+
+-----
+
+<a id="approval-argument-detail"></a>
+## 审批参数详情
+
+关联工具调用带字符串 `command` 的审批只显示该命令。否则，非空的 JSON 对象参数按参数顺序结构化渲染：顶层标量为「键：值」行，标量数组连接为一行，对象数组渲染为可横向滚动的表格，列是所显示各行的键按首次出现顺序的并集——缺键的单元格留空，标量数组单元格连接显示，嵌套值显示为紧凑 JSON。显示上限：每个显示的值、字段名和列名超过 200 个码点即截断并加省略号；表格最多渲染 50 行、20 列，标量数组最多连接 50 项，顶层字段最多渲染 50 个。行、列、数组项和字段被截掉时会提示省略数量（英文文案按数量区分单复数）；字符串和嵌套 JSON 被截断时只加省略号。嵌套值的紧凑 JSON 在达到 2,000 字符时停止序列化，而不是先拼出完整文本。解析失败、非对象和空参数不渲染任何内容。
 
 -----
 
