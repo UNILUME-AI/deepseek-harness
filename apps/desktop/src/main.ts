@@ -67,6 +67,7 @@ import { readDesktopLocaleCache, writeDesktopLocaleCache } from './locale-cache.
 import { DesktopUpdateDialog, type UpdateDialogOptions } from './update-dialog.ts'
 import { readDesktopRuntime } from './runtime-tree.ts'
 import { DesktopBrowserGuests } from './browser-guests.ts'
+import { RendererVisibility } from './browser-visibility.ts'
 import { installDesktopShortcuts } from './keyboard.ts'
 import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
@@ -74,6 +75,7 @@ import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
 import { CredentialVault } from './credential-vault.ts'
 import { registerCredentialHandlers } from './credential-ipc.ts'
+import { createCredentialRequestHandler } from './credential-host.ts'
 
 let focusPrimaryWindow = (): void => {}
 let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
@@ -499,6 +501,8 @@ async function main(): Promise<void> {
   let hostUrl: string | undefined
   let hostCookie: string | undefined
   const browserGuests = new DesktopBrowserGuests(() => hostUrl)
+  // The renderer answers pre-fill visibility queries from its own activation mirror.
+  const rendererVisibility = new RendererVisibility(ipcMain)
   const vault = new CredentialVault(app.getPath('userData'))
   let injections: readonly unknown[] = []
   let welcomeBackend: DesktopWelcomeBackend | undefined
@@ -530,6 +534,12 @@ async function main(): Promise<void> {
       console.error('Shared textures could not reset after GPU exit', error)
     })
   })
+  /** Whether a fire-and-forget event comes from the primary window's main frame; never throws. */
+  const ownsPrimaryFrame = (event: IpcMainEvent): boolean => {
+    try { assertDesktopSender(event, ['app']) } catch (_error) { return false }
+    return mainWindow !== undefined && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents
+      && event.senderFrame !== null && event.senderFrame === mainWindow.webContents.mainFrame
+  }
   let navigation: { window: BrowserWindow; url: string; promise: Promise<void> } | undefined
   const navigateMain = (url: string): Promise<void> => {
     const window = mainWindow
@@ -561,6 +571,12 @@ async function main(): Promise<void> {
         onFailure(error)
       },
       onPlatformSession: (next) => { platformView.setSession(next) },
+      onCredentialRequest: createCredentialRequestHandler({
+        primary: () => mainWindow,
+        guests: browserGuests,
+        confirmVisible: (owner, lease) => rendererVisibility.confirm(owner, lease),
+        vault,
+      }),
       onPluginOperation(record) {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
           segmentBytes: 256 * 1024, recordBytes: 4096, queuedBytes: 64 * 1024,
@@ -861,7 +877,7 @@ async function main(): Promise<void> {
   installMicrophonePermissions(session.defaultSession, () => mainWindow?.webContents)
   const shortcuts = installDesktopShortcuts(() => mainWindow, app.getPath('userData'),
     process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux', () => { refreshApplicationMenu() }, window => updateOverlays.input(window))
-  app.on('will-quit', () => { shortcuts.dispose() })
+  app.on('will-quit', () => { shortcuts.dispose(); rendererVisibility.dispose() })
 
   ipcMain.handle(DESKTOP_IPC.boot, async (event) => {
     assertDesktopSender(event, ['app'])
@@ -886,6 +902,16 @@ async function main(): Promise<void> {
   ipcMain.handle(DESKTOP_IPC.browserRelease, (event, lease: unknown) => {
     assertProductSender(event)
     return browserGuests.release(event.sender, lease)
+  })
+  ipcMain.on(DESKTOP_IPC.browserActivated, (event, lease: unknown) => {
+    // Fire-and-forget activation report; an unowned or stale sender is ignored, never fatal.
+    if (!ownsPrimaryFrame(event)) return
+    browserGuests.markActive(event.sender, lease)
+  })
+  ipcMain.on(DESKTOP_IPC.browserDeactivated, (event, lease: unknown) => {
+    // The renderer withdrew a tab's visibility; it must stop being the fill target.
+    if (!ownsPrimaryFrame(event)) return
+    browserGuests.markInactive(event.sender, lease)
   })
 
   registerCredentialHandlers(ipcMain, () => mainWindow, browserGuests, vault)
