@@ -73,6 +73,8 @@ export {
   PROFILE_PATCH_FILENAME,
   PROFILES_DIR,
   readProfileManifest,
+  readExcludedBundles,
+  bundleExclusionReason,
   reportSkippedBundles,
   reportBundlePluginWarnings,
   resolveBundleDir,

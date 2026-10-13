@@ -24,8 +24,11 @@
   en: 35df252a14dccd5a
   zh: a64b68fb80853dd4
 /deepseek-ai-dsh-app-boot/use-this-package/profiles:
-  en: 1a9599aaefa7ff98
-  zh: 981fedfffda8634e
+  en: 141dda4c90ea9d13
+  zh: cded75791ac92d2c
+/deepseek-ai-dsh-app-boot/use-this-package/installation-bundle-exclusions:
+  en: a166d620af0b4256
+  zh: 3b0060cb6ed6c03f
 /deepseek-ai-dsh-app-boot/use-this-package/previewing-the-effective-configuration:
   en: 646a0ccdd7881ad1
   zh: e3696acb1573dd7b
