@@ -7,6 +7,7 @@
 来源：[`packages/credentials/credentials/src/index.ts`](../../packages/credentials/credentials/src/index.ts)
 
 DeepSeek 账号授权是其中一条记录；其登录、请求凭据和 Platform 会话见 [account.zh.md](account.zh.md)。
+本地凭据提供方通过 `agentDeniedReadPaths` 发布需对受限 agent 隐藏的绝对文件名；默认值为空。共享[读取排除函数](../../packages/sandbox/sandbox/README.zh.md#read-exclusions)供本地进程沙箱和 fs 围栏消费。
 
 ## 标识
 

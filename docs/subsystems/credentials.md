@@ -7,6 +7,7 @@ The credential seam of [dsh-credentials](../../packages/credentials/credentials)
 Source: [`packages/credentials/credentials/src/index.ts`](../../packages/credentials/credentials/src/index.ts)
 
 The DeepSeek account grant is one such record; its sign-in, request credentials, and Platform session are documented in [account.md](account.md).
+Local credential providers publish absolute filenames hidden from confined agents through `agentDeniedReadPaths`, which defaults to an empty list. The shared [read-exclusion derivation](../../packages/sandbox/sandbox/README.md#read-exclusions) feeds local process profiles and the filesystem fence.
 
 ## Identity
 

@@ -35,13 +35,17 @@ function sbplString(path: string): string {
  * (`@deepseek-ai/dsh-fs-sandbox`) can never drift apart; the helper adds the
  * documented Seatbelt temp areas.
  * @param policy - file-effect policy to express as an SBPL profile.
+ * @param denied - canonical filenames whose data and metadata reads must be denied.
  * @returns sandbox-exec arguments before the trailing separator and command argv.
  */
-export function seatbeltProfileArgs(policy: SandboxPolicy): string[] {
+export function seatbeltProfileArgs(policy: SandboxPolicy, denied: readonly string[] = []): string[] {
   const forms = ['(version 1)', '(allow default)', '(deny file-write*)', `(allow file-write* (literal ${sbplString('/dev/null')}))`]
   const roots = writableRoots(policy)
   if (roots.length > 0) {
     forms.push(`(allow file-write* ${roots.map(root => `(subpath ${sbplString(root)})`).join(' ')})`)
+  }
+  if (denied.length > 0) {
+    forms.push(`(deny file-read* ${denied.map(path => `(literal ${sbplString(path)})`).join(' ')})`)
   }
   return ['-p', forms.join(' ')]
 }

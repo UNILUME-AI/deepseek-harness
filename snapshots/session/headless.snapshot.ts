@@ -564,6 +564,9 @@ const workspaceSetups: Record<string, (cwd: string) => Promise<void>> = {
       await copyFile(join(macos, filename), join(target, filename))
     }
   },
+  'owner-only-credentials': async (cwd) => {
+    await chmod(join(cwd, 'Secret.yaml'), 0o600)
+  },
   async 'dsh-doc-resources'(cwd) {
     await cp(join(repoRoot, 'packages/preset/agent-preset/skills/dsh-doc'), join(cwd, '.dsh/skills/dsh-doc'), { recursive: true })
   },

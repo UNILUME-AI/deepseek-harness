@@ -5,6 +5,7 @@
  * @module @deepseek-ai/dsh-util-bwrap
  */
 
+import { existsSync } from 'node:fs'
 import { workspaceWritableRoots } from '@deepseek-ai/dsh-sandbox'
 import type { RunnerFailureRule, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
 
@@ -30,15 +31,19 @@ export const BWRAP_RUNNER_FAILURE_RULES: readonly RunnerFailureRule[] = [{ fatal
  * adds an ephemeral `/tmp` and a writable bind for each canonical
  * workspace-owned root.
  * @param policy - file-effect policy to express as Bubblewrap mounts.
+ * @param denied - canonical files to mask after writable mounts; absent files are skipped.
  * @returns profile arguments before the trailing `--` separator and command argv.
  * @throws {SandboxInvalidRootError} A `workspace-write` extra root cannot be
  *   inspected, is not a directory, or uses a symlink.
  */
-export function bwrapProfileArgs(policy: SandboxPolicy): string[] {
+export function bwrapProfileArgs(policy: SandboxPolicy, denied: readonly string[] = []): string[] {
   const args = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent']
   if (policy.mode === 'workspace-write') {
     args.push('--tmpfs', '/tmp')
     for (const root of workspaceWritableRoots(policy)) args.push('--bind', root, root)
+  }
+  for (const path of denied) {
+    if (existsSync(path)) args.push('--ro-bind', '/dev/null', path)
   }
   return args
 }
@@ -51,6 +56,6 @@ export function bwrapProfileArgs(policy: SandboxPolicy): string[] {
  * @throws {SandboxInvalidRootError} A `workspace-write` extra root cannot be
  *   inspected, is not a directory, or uses a symlink.
  */
-export function bwrapRunnerArgv(policy: SandboxPolicy): string[] {
-  return [BWRAP_PROGRAM, ...bwrapProfileArgs(policy)]
+export function bwrapRunnerArgv(policy: SandboxPolicy, denied: readonly string[] = []): string[] {
+  return [BWRAP_PROGRAM, ...bwrapProfileArgs(policy, denied)]
 }

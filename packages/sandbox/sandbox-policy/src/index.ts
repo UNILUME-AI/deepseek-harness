@@ -112,6 +112,8 @@ export interface Config {
    * `read-only`. Windows process confinement ignores them; harness file tools honor them.
    */
   additionalWritableRoots?: string[]
+  /** Additional absolute host file paths denied in confined modes; does not replace credential-provider paths. */
+  deniedReadPaths?: string[]
 }
 
 /** Inputs that select the sandbox policy for one capability call. */
@@ -143,6 +145,7 @@ export class SandboxPolicyService extends Service {
     // stored root is always absolute regardless of how it was supplied.
     workspaceRoot: z.string(),
     additionalWritableRoots: z.array(z.string()).default([]),
+    deniedReadPaths: z.array(z.string()),
   })
 
   static inject = ['sessionProjections']
@@ -157,6 +160,7 @@ export class SandboxPolicyService extends Service {
   private readonly writableRootRegistrations = new WeakMap<Session, Map<symbol, string>>()
   private sandboxModeProjectionHandle!: ProjectionHandle<SandboxMode | null>
 
+  private readonly deniedReadPaths: readonly string[]
   constructor(ctx: Context, config: Config) {
     super(ctx, 'sandboxPolicy')
     // schemastery (static Config) already filled `mode`; the cast records that
@@ -170,6 +174,10 @@ export class SandboxPolicyService extends Service {
     }
     this.workspaceRoot = workspaceRoot
     this.additionalWritableRoots = resolveAdditionalWritableRoots(config.additionalWritableRoots)
+    this.deniedReadPaths = (config.deniedReadPaths ?? []).map((path) => {
+      if (!isAbsolute(path)) throw new Error('sandbox-policy: denied read paths must be absolute host paths')
+      return path
+    })
   }
 
   protected async [Service.init](): Promise<void> {
@@ -231,6 +239,7 @@ export class SandboxPolicyService extends Service {
       mode: request.mode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode,
       workspaceRoot: this.sessionWorkspaceRoot(session),
       ...additionalWritableRoots === undefined ? {} : { additionalWritableRoots },
+      ...this.deniedReadPaths.length === 0 ? {} : { deniedReadPaths: this.deniedReadPaths },
       ...session === undefined ? {} : { sessionId: session.id },
     }
   }
