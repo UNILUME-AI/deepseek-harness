@@ -21,6 +21,7 @@
  * @module @deepseek-ai/dsh-tool-fs-search/search-core
  */
 
+import { accessSync, constants, statSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import { resolveRgPath } from '@deepseek-ai/dsh-util-ripgrep'
@@ -28,7 +29,7 @@ export { resolveRgPath } from '@deepseek-ai/dsh-util-ripgrep'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { ItemRetainer, TextRetainer } from '@deepseek-ai/dsh-output-retention'
 import type { RetainedItems } from '@deepseek-ai/dsh-output-retention'
-import type { SubprocessHandle, SubprocessOutcome, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
+import type { SubprocessHandle, SubprocessOutcome, SubprocessOutputRead, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import type { SaveTextSpill, SpillRef } from '@deepseek-ai/dsh-spill'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 
@@ -100,6 +101,8 @@ export class SearchError extends HarnessError {
   }
 }
 
+  /** True for exit 1 or confined permission-only errors without begin records. */
+  noMatches: boolean
 /** The completed acquisition of one `rg` run: complete stdout, the resolved workdir, and how ripgrep exited. */
 export interface RipgrepRun {
   /** Complete raw stdout retained by the subprocess seam within the requested cap. */
@@ -304,7 +307,9 @@ export function interpretRipgrep(
  * exit status and the stderr excerpt, and fails only for an abort
  * (`SEARCH_ABORTED`), a signal kill (`SEARCH_FAILED`) or unusable raw output
  * (`SEARCH_RAW_OUTPUT_OVERFLOW`); {@link classifySearchRun} then reads the exit
- * status against the parsed results. Both launch-time failure domains are
+ * status against the parsed results. A confined grep whose ripgrep fails
+ * through a sandbox runner rule fails as `SEARCH_FAILED`; one that exits 2
+ * with complete, permission-only stderr and no begin record reads as zero results. Both launch-time failure domains are
  * classified: a synchronous throw at spawn CREATION (a NUL in argv, an abort
  * racing the pre-check, a rejected `@vscode/ripgrep` resolution) reports that
  * the command could not start, while a rejection of `handle.done` reports a
@@ -336,6 +341,7 @@ export async function runRipgrep(
     throw new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, 'SEARCH_ABORTED')
   }
   const workdir = await searchWorkdir(ctx, exec)
+  let confined: SearchConfinement | undefined
   let spawnArgv: readonly string[]
   try {
     spawnArgv = [await resolveRgPath(), '--no-config', ...argv]
@@ -351,7 +357,8 @@ export async function runRipgrep(
     const policy = ctx.get('sandboxPolicy')?.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
     if (sandbox !== undefined && policy !== undefined && policy.mode !== 'danger-full-access') {
       try {
-        spawnArgv = (await sandbox.confine(spawnArgv, policy, exec.signal)).argv
+        confined = await sandbox.confine(spawnArgv, policy, exec.signal)
+        spawnArgv = confined.argv
       } catch (error: unknown) {
         // The signal can abort while confinement is prepared; the static
         // narrowing cannot see AbortSignal state changes.
@@ -380,12 +387,18 @@ export async function runRipgrep(
     // Node's spawn() throws synchronously for a NUL in argv, and the local
     // impl can throw synchronously when the signal aborts between the check
     // above and this call.
+    if (confined !== undefined && runnerSpawnFailure(error, confined.argv[0], workdir)) {
+      throw new SearchError(`${toolName} sandbox unavailable (${confined.enforcement} enforcement): runner could not start`, 'SEARCH_FAILED', { cause: error })
+    }
     throw launchFailure(toolName, exec.signal, error)
   }
   let outcome: SubprocessOutcome
   try {
     outcome = await handle.done
   } catch (error: unknown) {
+    if (confined !== undefined && runnerSpawnFailure(error, confined.argv[0], workdir)) {
+      throw new SearchError(`${toolName} sandbox unavailable (${confined.enforcement} enforcement): runner could not start`, 'SEARCH_FAILED', { cause: error })
+    }
     throw new SearchError(`${toolName} subprocess failed before reporting an outcome (ripgrep provider failure)`, 'SEARCH_FAILED', { cause: error })
   }
   const stdout = handle.collected.stdout?.readFrom(0)
@@ -397,8 +410,17 @@ export async function runRipgrep(
     exitCode: outcome.exitCode, signal: outcome.signal,
     stdout: stdout.text, stdoutTruncated: stdout.lossy, stderr: stderr.text, stderrTruncated: stderr.lossy,
   }
+  if (confined !== undefined && outcome.exitCode !== null) {
+    const failure = runnerFailure(outcome.exitCode, stderr.text, confined)
+    if (failure !== undefined) {
+      throw new SearchError(`${toolName} sandbox unavailable (${confined.enforcement} enforcement): ${failure}`, 'SEARCH_FAILED')
+    }
+  }
+  // The denied files themselves are a confined grep's only permission errors; with no begin record nothing else was searched.
+  const deniedOnly = outcome.exitCode === 2 && toolName === 'grep' && confined !== undefined
+    && permissionErrors(stderr, confined) && !stdout.text.includes('"type":"begin"')
   const discarded = `produced more raw output than the subprocess seam retained within the ${rawOutputMaxBytes}-byte cap`
-  return { ...interpretRipgrep(toolName, exec.signal, finished, rawOutputMaxBytes, discarded), workdir }
+  return { ...interpretRipgrep(toolName, exec.signal, deniedOnly ? { ...finished, exitCode: 1, stderr: '' } : finished, rawOutputMaxBytes, discarded), workdir }
 }
 
 /**
