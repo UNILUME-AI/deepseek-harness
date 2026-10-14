@@ -23,7 +23,7 @@
 
 import { isAbsolute, relative, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { spawnRipgrep } from '@deepseek-ai/dsh-util-ripgrep'
+import { resolveRgPath } from '@deepseek-ai/dsh-util-ripgrep'
 export { resolveRgPath } from '@deepseek-ai/dsh-util-ripgrep'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { ItemRetainer, TextRetainer } from '@deepseek-ai/dsh-output-retention'
@@ -124,6 +124,20 @@ export interface SearchRunOutcome {
 }
 
 /**
+ * The working directory one search call resolves paths against and runs in:
+ * the calling agent's current directory from the working-directory service
+ * when available, else `process.cwd()`. The pre-spawn path checks and the
+ * spawn itself use this one resolution so a call checks against the directory
+ * it runs in.
+ * @param ctx - the plugin context that provides `workingDirectory`.
+ * @param exec - the tool-execution context; supplies the agent and signal.
+ * @returns the resolved working directory.
+ */
+export async function searchWorkdir(ctx: Context, exec: ToolExecution): Promise<string> {
+  return exec.agent === undefined ? process.cwd() : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+}
+
+/**
  * The retained stderr tail as a diagnostic excerpt, with a truncation note when
  * the subprocess seam dropped bytes.
  */
@@ -143,6 +157,19 @@ function classifyRunFailure(toolName: string, exitCode: number, stderr: string):
     return new SearchError(`${toolName} pattern rejected by ripgrep: ${stderr}`, 'SEARCH_INVALID_PATTERN')
   }
   return new SearchError(`${toolName} search failed (exit ${exitCode})${stderr.length > 0 ? `: ${stderr}` : ''}`, 'SEARCH_FAILED')
+}
+
+/**
+ * Classify a synchronous launch-stage failure (a NUL in argv, a rejected
+ * `@vscode/ripgrep` resolution, a spawn racing an abort): an abort already
+ * observed becomes `SEARCH_ABORTED`; anything else is `SEARCH_FAILED` with
+ * the original as `cause`.
+ */
+function launchFailure(toolName: string, signal: AbortSignal, error: unknown): SearchError {
+  if (signal.aborted) {
+    return new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, 'SEARCH_ABORTED')
+  }
+  return new SearchError(`${toolName} could not start its search command (ripgrep launch failed)`, 'SEARCH_FAILED', { cause: error })
 }
 
 /**
@@ -248,18 +275,30 @@ export function interpretRipgrep(
 
 /**
  * Run the packaged ripgrep binary with a plain argv vector and return its
- * complete raw stdout. The working directory is the calling agent's session
- * current directory when available, else
- * `process.cwd()`. `exec.signal` is forwarded so the cooperative tool timeout
+ * complete raw stdout. The working directory is {@link searchWorkdir}.
+ * `exec.signal` is forwarded so the cooperative tool timeout
  * (`@deepseek-ai/dsh-tool-call-timeout-policy`) and caller cancellation terminate the
  * process tree.
  *
- * The spawn is unconfined (a plain `ctx.subprocess` call), so `--no-config`
- * is prepended: a host `RIPGREP_CONFIG_PATH` (or `rg.conf` next to the
- * binary) can otherwise inject `--pre` and make ripgrep execute an arbitrary
- * preprocessor for every matched file. The collect dispositions are the
- * seam's diagnostic-tail shape (no spill files): the tools never read a raw
- * spill path, and truncated stdout fails as `SEARCH_RAW_OUTPUT_OVERFLOW`.
+ * `--no-config` is prepended: a host `RIPGREP_CONFIG_PATH` (or `rg.conf` next
+ * to the binary) can otherwise inject `--pre` and make ripgrep execute an
+ * arbitrary preprocessor for every matched file. The collect dispositions are
+ * the seam's diagnostic-tail shape (no spill files): the tools never read a
+ * raw spill path, and truncated stdout fails as `SEARCH_RAW_OUTPUT_OVERFLOW`.
+ *
+ * With `confine`, a mounted `ctx.sandbox` provider wraps the ripgrep argv
+ * through `confine()` under the calling session's resolved `ctx.sandboxPolicy`
+ * policy — the same provider and per-call resolution the bash tool uses — so
+ * excluded reads are denied by the kernel rather than only by the tool's
+ * pre-spawn check and result filter. `danger-full-access`, a missing
+ * provider, or a missing policy service keeps the plain spawn.
+ *
+ * With `confine`, a mounted `ctx.sandbox` provider wraps the ripgrep argv
+ * through `confine()` under the calling session's resolved `ctx.sandboxPolicy`
+ * policy, the same provider and per-call resolution the bash tool uses, so
+ * excluded reads are denied by the kernel rather than only by the tool's
+ * pre-spawn check and result filter. `danger-full-access`, a missing
+ * provider, or a missing policy service keeps the plain spawn.
  *
  * Exit semantics belong to the caller: {@link interpretRipgrep} reports the
  * exit status and the stderr excerpt, and fails only for an abort
@@ -280,6 +319,7 @@ export function interpretRipgrep(
  * @param rawOutputMaxBytes - cap on the complete raw stdout the tool will parse.
  * @param graceMs - the seam's terminate-escalation grace period.
  * @param stderrMaxBytes - cap on the retained stderr diagnostic tail.
+ * @param confine - wrap the spawn through `ctx.sandbox` under the session's policy when available.
  * @returns the complete stdout, the exit status, the stderr excerpt, and the resolved workdir.
  */
 export async function runRipgrep(
@@ -290,17 +330,43 @@ export async function runRipgrep(
   rawOutputMaxBytes: number,
   graceMs: number,
   stderrMaxBytes: number,
+  confine = false,
 ): Promise<RipgrepRun> {
   if (exec.signal.aborted) {
     throw new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, 'SEARCH_ABORTED')
   }
-  const workdir = exec.agent === undefined
-    ? process.cwd()
-    : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+  const workdir = await searchWorkdir(ctx, exec)
+  let spawnArgv: readonly string[]
+  try {
+    spawnArgv = [await resolveRgPath(), '--no-config', ...argv]
+  } catch (error: unknown) {
+    throw launchFailure(toolName, exec.signal, error)
+  }
+  if (confine) {
+    // Both services stay name-looked-up (untyped, like grep's read-denial
+    // check): this package must not statically depend on the sandbox seam.
+    // The resolution mirrors the bash tool — the provider from ctx.sandbox,
+    // the per-call policy from ctx.sandboxPolicy.resolve(session).
+    const sandbox = ctx.get('sandbox')
+    const policy = ctx.get('sandboxPolicy')?.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
+    if (sandbox !== undefined && policy !== undefined && policy.mode !== 'danger-full-access') {
+      try {
+        spawnArgv = (await sandbox.confine(spawnArgv, policy, exec.signal)).argv
+      } catch (error: unknown) {
+        // The signal can abort while confinement is prepared; the static
+        // narrowing cannot see AbortSignal state changes.
+        // oxlint-disable-next-line typescript/no-unnecessary-condition
+        if (exec.signal.aborted) {
+          throw new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, 'SEARCH_ABORTED')
+        }
+        throw new SearchError(`${toolName} could not confine its search command (sandbox unavailable)`, 'SEARCH_FAILED', { cause: error })
+      }
+    }
+  }
   let handle: SubprocessHandle
   try {
-    handle = await spawnRipgrep(ctx.subprocess, {
-      argv,
+    handle = ctx.subprocess.spawn({
+      argv: [...spawnArgv],
       cwd: workdir,
       stdio: {
         stdin: 'ignore',
@@ -313,14 +379,8 @@ export async function runRipgrep(
   } catch (error: unknown) {
     // Node's spawn() throws synchronously for a NUL in argv, and the local
     // impl can throw synchronously when the signal aborts between the check
-    // above and this call (or when the platform-package resolution rejects).
-    // The static narrowing that proves this re-check "always false" cannot
-    // see AbortSignal state changes.
-    // oxlint-disable-next-line typescript/no-unnecessary-condition
-    if (exec.signal.aborted) {
-      throw new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, 'SEARCH_ABORTED')
-    }
-    throw new SearchError(`${toolName} could not start its search command (ripgrep launch failed)`, 'SEARCH_FAILED', { cause: error })
+    // above and this call.
+    throw launchFailure(toolName, exec.signal, error)
   }
   let outcome: SubprocessOutcome
   try {

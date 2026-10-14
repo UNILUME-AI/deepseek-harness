@@ -1,12 +1,15 @@
 /**
  * The model-facing `grep` tool: search file contents with a ripgrep regular
  * expression. Execution spawns the packaged ripgrep binary
- * (`@vscode/ripgrep`) directly through the subprocess seam with a plain argv
- * vector using a fixed line-oriented `rg --json` command so file path, line
- * number, and line text parse without colon-splitting ambiguity — this module
- * owns the model-facing schema, argument validation, argv construction,
- * `--json` record parsing, per-line preview retention, match retention,
- * grouping, and formatting; process concerns stay behind `ctx.subprocess`.
+ * (`@vscode/ripgrep`) through the subprocess seam — wrapped through
+ * `ctx.sandbox` when a provider is mounted and the calling session is
+ * confined, so kernel policy (not only the tool's own checks) blocks excluded
+ * reads — with a plain argv vector using a fixed line-oriented `rg --json`
+ * command so file path, line number, and line text parse without
+ * colon-splitting ambiguity — this module owns the model-facing schema,
+ * argument validation, argv construction, `--json` record parsing, per-line
+ * preview retention, match retention, grouping, and formatting; process
+ * concerns stay behind `ctx.subprocess`.
  *
  * @module @deepseek-ai/dsh-tool-fs-search/grep
  */
@@ -17,7 +20,7 @@ import type { GenericCallView, SearchResultView, ToolResult } from '@deepseek-ai
 import type { RetainedItems } from '@deepseek-ai/dsh-output-retention'
 import type { SpillRef } from '@deepseek-ai/dsh-spill'
 import type { GrepMatch } from './search-core.ts'
-import { SearchError, classifySearchRun, previewLine, retainGrepMatches, runRipgrep, toWorkdirRelative, trySaveFormattedResult, withPartialDiagnostics } from './search-core.ts'
+import { SearchError, classifySearchRun, previewLine, retainGrepMatches, runRipgrep, searchWorkdir, toWorkdirRelative, trySaveFormattedResult, withPartialDiagnostics } from './search-core.ts'
 import { grepSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
 import { createExecHostSearch } from './exec-host.ts'
@@ -342,18 +345,26 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
       const input = parseGrepArgs(args)
       // Read exclusions name local host files; a remote execution host has its own filesystem.
       const isDenied = exec.host === undefined ? ctx.get('sandboxPolicy')?.readDenialCheck({ session: exec.agent?.session }) : undefined
-      const workdir = exec.agent?.session.header.cwd ?? process.cwd()
-      if (input.path !== undefined && isDenied?.(absoluteSearchPath(input.path, workdir))) {
+      if (input.path !== undefined && isDenied?.(absoluteSearchPath(input.path, await searchWorkdir(ctx, exec)))) {
         throw new SearchError(`grep cannot read "${input.path}": file access denied`, 'SEARCH_FAILED')
       }
       const argv = buildGrepCommand(input)
       const run = exec.host === undefined
-        ? await runRipgrep(ctx, exec, 'grep', argv, caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
+        ? await runRipgrep(ctx, exec, 'grep', argv, caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes, true)
         : await searchExecHost(exec, exec.host, 'grep', argv, caps.rawOutputMaxBytes)
 
+      const denied = new Map<string, boolean>()
       const all: GrepMatch[] = []
       for (const raw of parseGrepMatches(run.stdout)) {
-        if (isDenied?.(absoluteSearchPath(raw.path, run.workdir))) continue
+        // One identity check per reported file: a match list clusters by path,
+        // so caching keeps repeated realpath/stat probes off the same file.
+        let skip = denied.get(raw.path)
+        if (skip === undefined) {
+          // `isDenied` is a name-looked-up optional service: untyped here, boolean by contract.
+          skip = Boolean(isDenied?.(absoluteSearchPath(raw.path, run.workdir)))
+          denied.set(raw.path, skip)
+        }
+        if (skip) continue
         const match: GrepMatch = {
           path: toWorkdirRelative(raw.path, run.workdir),
           lineNumber: raw.lineNumber,
