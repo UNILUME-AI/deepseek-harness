@@ -50,7 +50,7 @@ kind: "package-reference"
 
 会话的工作区根是它所在的目录，读取自[工作目录服务](../../session/working-directory/README.zh.md)：Host 每次移动 Session 的目录（例如进入或离开 worktree），边界都随之移动。对于关联的 Git worktree，仓库的 Git 目录位于该根之外，因此在 `workspace-write` 下写入它的 Git 命令会被拒绝，直到有授权覆盖它：部署可以通过 `additionalWritableRoots` 向所有会话授权，Host 插件可以通过 `registerWritableRoot` 向单个 live Session 授权，[链接工作树授权](../../experimental/sandbox-policy-git/README.zh.md)就为 Session 所在的 worktree 这样做。调用方必须显式选择该目录；策略不会读取 Git 文件或授权父检出目录。这些授权是组合中所有会话共享的部署配置，而非保存的 Session 权限。授权整个 Git 目录也允许修改钩子和配置，后续主机 Git 调用可能在沙箱之外执行它们；仅对可信任务使用此授权。使用物理绝对目录路径。执行限制的主机在每次调用时拒绝不存在的路径、非目录和符号链接目录，包括两次调用之间被替换为符号链接的目录。远端授权在远端主机上验证。
 
-| `deniedReadPaths` | 空 | 附加绝对宿主文件路径；受限本地后端将其与凭据提供方的名单合并，相对路径在加载时拒绝 |
+| `deniedReadPaths` | 空 | 附加绝对宿主文件路径；受限本地后端将其与凭据提供方的名单合并，相对路径和已存在目录在加载时拒绝；允许尚不存在的文件 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-sandbox-policy)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
@@ -81,6 +81,8 @@ kind: "package-reference"
 ### 解析优先级
 
 `resolve({ session, mode })` 返回一份完整的逐调用策略：已批准的显式模式优先于会话最后一条 `sandbox/mode` 事件，后者又优先于部署默认值。工作目录服务给出的会话目录提供工作区根目录；没有该服务时依次使用 header 目录和配置的根。执行环境中的绝对路径写法保持不变。执行限制的提供方在自己的文件系统上规范化根目录，因此远端 `symlink/..` 路径绝不会在 Harness 主机上解析。
+
+`readDenialCheck(request)` 解析调用会话的策略，并通过共享 `deniedReadPaths(ctx, policy)` 与 `isReadDenied` 返回接受绝对路径的判断函数。本地内容搜索工具在启动显式文件搜索前及保留每条匹配前调用它。完全权限下判断恒为 false。SSH 提供方在发送前去掉宿主专用禁读名单。
 
 ### 逐会话存储
 

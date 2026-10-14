@@ -78,7 +78,7 @@ export class SshFileSystem extends FileSystem {
   override async writeText(
     target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
+    const { deniedReadPaths: _hostDeniedReadPaths, ...policy } = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     return await this.call('fs.write', { target, content, expected, policy }, writeResultSchema, signal) as FsWriteOutcome
   }
 
@@ -87,7 +87,7 @@ export class SshFileSystem extends FileSystem {
   ): Promise<FsWriteBytesOutcome> {
     // Checked before encoding: an oversized payload would otherwise fail at the transport frame as FS_IO_ERROR.
     if (data.byteLength > MAX_BYTE_WRITE_BYTES) throw new FsError('SSH byte write exceeds the 8 MiB limit', 'FS_TOO_LARGE')
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
+    const { deniedReadPaths: _hostDeniedReadPaths, ...policy } = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     const content = Buffer.from(data).toString('base64')
     return await this.call('fs.writeBytes', { target, data: content, expected, policy }, writeBytesResultSchema, signal) as FsWriteBytesOutcome
   }
@@ -96,7 +96,7 @@ export class SshFileSystem extends FileSystem {
     target: FsTarget, edit: FsEditRequest, expected?: { version: FsVersion },
     signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
+    const { deniedReadPaths: _hostDeniedReadPaths, ...policy } = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     return await this.call('fs.edit', { target, edit, expected, policy }, editResultSchema, signal) as FsEditOutcome
   }
 
@@ -104,14 +104,14 @@ export class SshFileSystem extends FileSystem {
     target: FsTarget, hunks: Parameters<FileSystem['patchText']>[1], expected?: { version: FsVersion },
     signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
+    const { deniedReadPaths: _hostDeniedReadPaths, ...policy } = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     return await this.call('fs.patch', { target, hunks, expected, policy }, editResultSchema, signal) as FsEditOutcome
   }
 
   override async deleteFile(
     target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsDeleteOutcome> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
+    const { deniedReadPaths: _hostDeniedReadPaths, ...policy } = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     return this.call('fs.delete', { target, expected, policy }, deleteResultSchema, signal)
   }
 
@@ -119,7 +119,7 @@ export class SshFileSystem extends FileSystem {
     source: FsTarget, destination: FsTarget, options: Parameters<FileSystem['moveFile']>[2],
     signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsMoveOutcome> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
+    const { deniedReadPaths: _hostDeniedReadPaths, ...policy } = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
     return await this.call('fs.move', { source, destination, options, policy }, moveResultSchema, signal) as FsMoveOutcome
   }
 

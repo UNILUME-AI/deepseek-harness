@@ -21,6 +21,7 @@ import { SearchError, classifySearchRun, previewLine, retainGrepMatches, runRipg
 import { grepSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
 import { createExecHostSearch } from './exec-host.ts'
+import { absoluteSearchPath } from './paths.ts'
 
 /**
  * Default cap on flat matches retained inline by one `grep` call (the
@@ -339,6 +340,12 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
     },
     async execute(args, exec) {
       const input = parseGrepArgs(args)
+      // Read exclusions name local host files; a remote execution host has its own filesystem.
+      const isDenied = exec.host === undefined ? ctx.get('sandboxPolicy')?.readDenialCheck({ session: exec.agent?.session }) : undefined
+      const workdir = exec.agent?.session.header.cwd ?? process.cwd()
+      if (input.path !== undefined && isDenied?.(absoluteSearchPath(input.path, workdir))) {
+        throw new SearchError(`grep cannot read "${input.path}": file access denied`, 'SEARCH_FAILED')
+      }
       const argv = buildGrepCommand(input)
       const run = exec.host === undefined
         ? await runRipgrep(ctx, exec, 'grep', argv, caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
@@ -346,6 +353,7 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
 
       const all: GrepMatch[] = []
       for (const raw of parseGrepMatches(run.stdout)) {
+        if (isDenied?.(absoluteSearchPath(raw.path, run.workdir))) continue
         const match: GrepMatch = {
           path: toWorkdirRelative(raw.path, run.workdir),
           lineNumber: raw.lineNumber,

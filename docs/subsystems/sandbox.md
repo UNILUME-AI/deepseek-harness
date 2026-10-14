@@ -250,6 +250,13 @@ The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment default mo
 resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy
 
 /**
+ * Resolve local read exclusions once for a tool call, then check each absolute filename by path and device/inode.
+ * @param request - optional calling session and approved mode override.
+ * @returns a predicate that rejects protected files; full-access calls always return false, filesystem errors propagate.
+ */
+readDenialCheck(request: SandboxPolicyRequest = {}): (path: string) => boolean
+
+/**
  * Permit writes under one directory in this Session's future workspace-write
  * operations. The calling context owns the effect; disposal removes only this
  * registration. Other grants to the directory remain effective. Existing
