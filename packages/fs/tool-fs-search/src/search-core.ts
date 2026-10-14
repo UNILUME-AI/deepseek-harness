@@ -101,8 +101,67 @@ export class SearchError extends HarnessError {
   }
 }
 
-  /** True for exit 1 or confined permission-only errors without begin records. */
-  noMatches: boolean
+/** Diagnostic data retained from the name-looked-up sandbox provider. */
+interface SearchConfinement {
+  argv: readonly string[]
+  enforcement: string
+  denialSignatures: readonly string[]
+  runnerFailureRules: readonly {
+    allowedExitCodes?: readonly number[]
+    fatalSignatures: readonly string[]
+    informationalLines?: readonly string[]
+  }[]
+}
+
+/**
+ * Runner executable evidence, independently excluding an unusable caller cwd.
+ * Mirrors `isRunnerSpawnFailure` in `@deepseek-ai/dsh-sandbox`; keep the two in step.
+ */
+function runnerSpawnFailure(error: unknown, runner: string | undefined, workdir: string): boolean {
+  if (runner === undefined) return false
+  try {
+    if (!statSync(workdir).isDirectory()) return false
+    accessSync(workdir, constants.X_OK)
+  } catch (_error: unknown) {
+    // A missing or inaccessible cwd cannot establish runner failure.
+    return false
+  }
+  if (typeof error !== 'object' || error === null) return false
+  const { code, path, syscall } = error as { code?: unknown; path?: unknown; syscall?: unknown }
+  if (code !== 'ENOENT' && code !== 'EACCES') return false
+  if (typeof syscall !== 'string') return false
+  if (path === undefined) return syscall === `spawn ${runner}`
+  return path === runner && (syscall === 'spawn' || syscall === `spawn ${runner}`)
+}
+
+/**
+ * Fatal runner rules use exit gates and exact informational-line exclusions.
+ * Mirrors `classifyRunnerFailure` in `@deepseek-ai/dsh-sandbox`; keep the two in step.
+ */
+function runnerFailure(exitCode: number, stderr: string, confined: SearchConfinement): string | undefined {
+  if (exitCode === 0) return undefined
+  for (const rule of confined.runnerFailureRules) {
+    if (rule.allowedExitCodes !== undefined && !rule.allowedExitCodes.includes(exitCode)) continue
+    const informational = new Set((rule.informationalLines ?? []).map(line => line.toLowerCase()))
+    const signatures = rule.fatalSignatures.filter(signature => signature.trim().length > 0)
+    for (const line of stderr.split(/\r?\n/)) {
+      const lowered = line.toLowerCase()
+      if (!informational.has(lowered) && signatures.some(signature => lowered.includes(signature.toLowerCase()))) return line
+    }
+  }
+  return undefined
+}
+
+/** Complete permission-only stderr permits partial results for a confined grep. */
+function permissionErrors(stderr: SubprocessOutputRead, confined: SearchConfinement): boolean {
+  if (stderr.lossy) return false
+  const lines = stderr.text.split(/\r?\n/).filter(line => line.trim().length > 0)
+  return lines.length > 0 && lines.every(line => line.startsWith('rg:') && (
+    /\(os error (?:1|13)\)/.test(line)
+    || confined.denialSignatures.some(signature => signature.trim().length > 0 && line.toLowerCase().includes(signature.toLowerCase()))
+  ))
+}
+
 /** The completed acquisition of one `rg` run: complete stdout, the resolved workdir, and how ripgrep exited. */
 export interface RipgrepRun {
   /** Complete raw stdout retained by the subprocess seam within the requested cap. */

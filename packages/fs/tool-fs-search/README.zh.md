@@ -84,7 +84,7 @@ Node 部署在受支持的 macOS、Linux 与 Windows 目标上获得 `@vscode/ri
 
 ### 失败与恢复
 
-搜索失败携带本包定义的错误码：`SEARCH_INVALID_PATTERN`（ripgrep 拒绝正则或 glob）、`SEARCH_FAILED`（启动失败、目标不可访问且未留下结果、信号终止或 `--json` 输出格式错误）、`SEARCH_RAW_OUTPUT_OVERFLOW`（原始输出超过上限）与 `SEARCH_ABORTED`（协作式超时或调用方取消）。目标为执行主机的调用在未加载执行主机服务时以 `HOST_UNAVAILABLE` 失败，在执行主机无法运行搜索时以该服务的 `EXEC_HOST_*` 错误码失败。退出 0 表示成功且有结果，退出 1 表示成功的空搜索。退出 2 表示部分搜索：ripgrep 对搜索的一部分报告了错误，因此仍会返回它找到的结果，并附上 ripgrep 自身对无法搜索部分的诊断；退出 2 但没有找到结果的运行是 `SEARCH_FAILED`，否则空结果会被读作对一个不存在或无法搜索的目标的完整搜索。模型参数错误抛出 `ToolArgsError`，错误码为 `INVALID_ARGS`。实际经沙箱运行的 `grep` 若退出 2 时 stderr 仅含 ripgrep 权限错误且没有搜索到任何文件，按空搜索返回；沙箱 runner 失败为 `SEARCH_FAILED`。
+搜索失败携带本包定义的错误码：`SEARCH_INVALID_PATTERN`（ripgrep 拒绝正则或 glob）、`SEARCH_FAILED`（启动失败、目标不可访问且未留下结果、信号终止或 `--json` 输出格式错误）、`SEARCH_RAW_OUTPUT_OVERFLOW`（原始输出超过上限）与 `SEARCH_ABORTED`（协作式超时或调用方取消）。目标为执行主机的调用在未加载执行主机服务时以 `HOST_UNAVAILABLE` 失败，在执行主机无法运行搜索时以该服务的 `EXEC_HOST_*` 错误码失败。退出 0 表示成功且有结果，退出 1 表示成功的空搜索。退出 2 表示部分搜索：ripgrep 对搜索的一部分报告了错误，因此仍会返回它找到的结果，并附上 ripgrep 自身对无法搜索部分的诊断；退出 2 但没有找到结果的运行是 `SEARCH_FAILED`，否则空结果会被读作对一个不存在或无法搜索的目标的完整搜索。模型参数错误抛出 `ToolArgsError`，错误码为 `INVALID_ARGS`。实际经沙箱运行的 `grep` 若退出 2 时 stderr 仅含 ripgrep 权限错误且没有搜索到任何文件，按空搜索返回；沙箱 runner 失败为 `SEARCH_FAILED`。显式 `path` 本身不可读时同样如此，结果表现为无匹配。
 
 -----
 
