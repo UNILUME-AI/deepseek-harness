@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { OnboardingProcess, OnboardingPurpose } from '../onboarding-settings.ts'
 import { hasOnboardingCredit } from './onboarding-balance.ts'
+import { supportsAccountWallet } from './account-capabilities.ts'
 import { OnboardingSurface } from './OnboardingSurface.tsx'
 import type { DesktopOnboardingProps } from './onboarding-contract.ts'
 import { OnboardingWelcomeStep } from './OnboardingWelcomeStep.tsx'
@@ -37,8 +38,16 @@ export function DesktopOnboarding({
   const releaseRecharge = useRef<(() => void) | undefined>(undefined)
   useEffect(() => () => { releaseRecharge.current?.(); releaseRecharge.current = undefined }, [])
   const progress = state.progress
-  const targetStep = progress.step
-  const [step, setStep] = useState(targetStep)
+  const walletSupported = supportsAccountWallet(account.view)
+  const targetStep = !walletSupported && progress.step === 'credit' ? 'purpose' : progress.step
+  const [displayedStep, setStep] = useState(targetStep)
+  const step = !walletSupported && displayedStep === 'credit' ? 'purpose' : displayedStep
+  useEffect(() => {
+    if (walletSupported) return
+    releaseRecharge.current?.()
+    releaseRecharge.current = undefined
+    setDialog(current => current === 'credit' || current === 'credit-skip' ? null : current)
+  }, [walletSupported])
   const busy = state.status === 'loading' || state.status === 'saving' || exiting || step !== targetStep
   useEffect(() => {
     if (step === targetStep) return
@@ -76,13 +85,14 @@ export function DesktopOnboarding({
   // Handlers are memoized above the early returns their hooks must precede, so each one
   // re-checks the state an early return would have narrowed.
   const go = useCallback((next: 'welcome' | 'credit' | 'purpose' | 'process'): void => { void update({ step: next }) }, [update])
-  const canRecharge = openPlatformPage !== undefined
+  const canRecharge = walletSupported && openPlatformPage !== undefined
   const recharge = useCallback((): void => {
+    if (!walletSupported) return
     setDialog(null)
     releaseRecharge.current?.()
     // Every control that reaches this is disabled without the callback.
     releaseRecharge.current = openPlatformPage?.('top-up', () => { releaseRecharge.current = undefined })
-  }, [openPlatformPage])
+  }, [openPlatformPage, walletSupported])
   const popupClick = useCallback((button_name: ProductEventMap['onboarding_popup_click']['button_name']) => {
     track?.('onboarding_popup_click', { popup_name: dialog === 'skip' ? 'skip_setting' : 'skip_charge', button_name })
   }, [dialog, track])
@@ -109,15 +119,16 @@ export function DesktopOnboarding({
     track?.('onboarding_page_click', { page_name: pageName, button_name, ...selected_content === undefined ? {} : { selected_content } })
   }, [pageName, progress.process, progress.purpose, step, track])
   const later = useCallback((): void => {
+    if (!walletSupported) { go('purpose'); return }
     const balance = account.details?.balance
     if (balance?.status === 'ready' && !hasOnboardingCredit(balance)) setDialog('credit')
     else go('purpose')
-  }, [account.details?.balance, go])
+  }, [account.details?.balance, go, walletSupported])
   const purposeNext = useCallback((): void => {
     if (progress.purpose === 'office') void complete('completed')
     else go('process')
   }, [complete, go, progress.purpose])
-  const startOnboarding = useCallback((): void => { click('next'); go('credit') }, [click, go])
+  const startOnboarding = useCallback((): void => { click('next'); go(walletSupported ? 'credit' : 'purpose') }, [click, go, walletSupported])
   const continueFromCredit = useCallback((): void => { click('continue'); go('purpose') }, [click, go])
   const rechargeCredit = useCallback((): void => { click('charge'); recharge() }, [click, recharge])
   const laterCredit = useCallback((): void => { click('later'); later() }, [click, later])
@@ -140,7 +151,7 @@ export function DesktopOnboarding({
           onSelect={onProcessSelect} onComplete={finishFromProcess} />}
         {state.error !== null && <div className={css.status} role="alert">{t('onboardingSaveFailed')}<Button disabled={busy} onClick={onRetry}>{t('onboardingRetry')}</Button></div>}
         {step !== 'welcome' && <footer className={css.navigation}>
-          <button type="button" disabled={busy} onClick={() => { click('back'); go(step === 'credit' ? 'welcome' : step === 'purpose' ? 'credit' : 'purpose') }}><span className={css.backIcon} style={{ maskImage: `url(${backIcon})` }} aria-hidden="true" />{t('onboardingBack')}</button>
+          <button type="button" disabled={busy} onClick={() => { click('back'); go(step === 'credit' ? 'welcome' : step === 'purpose' ? walletSupported ? 'credit' : 'welcome' : 'purpose') }}><span className={css.backIcon} style={{ maskImage: `url(${backIcon})` }} aria-hidden="true" />{t('onboardingBack')}</button>
           <button type="button" disabled={busy} onClick={() => { click('skip'); setDialog(step === 'credit' ? 'credit-skip' : 'skip') }}>{t('onboardingSkip')}</button>
         </footer>}
       </section>

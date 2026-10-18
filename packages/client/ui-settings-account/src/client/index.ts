@@ -24,6 +24,7 @@ import { AccountNotices } from './AccountNotices.tsx'
 import { createPlatformPages, type PlatformPages } from './platform-pages.ts'
 import { AccountSection, type AccountSnapshot, type AccountSectionInjected } from './AccountSection.tsx'
 import { accountClientMetadata } from './client-metadata.ts'
+import { supportsAccountWallet } from './account-capabilities.ts'
 import { en, ja, es, fr, de, ru, pt, zh, type AccountKey } from './locales.ts'
 import { AccountQuotaNotice, type AccountQuotaNoticeInjected } from './AccountQuotaNotice.tsx'
 import { DESKTOP_ONBOARDING_NAMESPACE, type OnboardingSettings } from '../onboarding-settings.ts'
@@ -97,11 +98,11 @@ export function apply(ctx: Context): void {
         if (generation === revision && result.value?.status === 'ready') avatar.setUrl(result.value.value.avatarUrl)
         return result.value
       }),
-      read('balance', async () => {
+      ...supportsAccountWallet(snapshot.view) ? [read('balance', async () => {
         const result = await ctx.remote.account.getBalance(client(ctx.locale.getSnapshot().active))
         if (!result.ok) throw new Error('account balance failed')
         return result.value
-      }),
+      })] : [],
     ]).then(() => undefined)
     refreshing = request
     void request.finally(() => { if (refreshing === request) refreshing = undefined })
