@@ -18,6 +18,14 @@ export interface InstallerLocale {
 export function readInstallerLocales(directory?: string): InstallerLocale[]
 
 /**
+ * Replace the shipped product name in every installer message.
+ * @param locales - Validated resources.
+ * @param productName - Packaged product name.
+ * @returns Resources naming the packaged product.
+ */
+export function brandInstallerLocales(locales: InstallerLocale[], productName: string): InstallerLocale[]
+
+/**
  * Generate NSIS LangString declarations from validated resources.
  * @param locales - All configured languages or one isolated native-test language.
  * @returns UTF-8 NSIS source with literal text escaped.

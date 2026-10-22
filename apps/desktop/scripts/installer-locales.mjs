@@ -60,6 +60,17 @@ export function readInstallerLocales(directory = defaultDirectory) {
 }
 
 /**
+ * Replace the shipped product name in every installer message.
+ * @param {ReturnType<typeof readInstallerLocales>} locales - Validated resources.
+ * @param {string} productName - Packaged product name.
+ * @returns {ReturnType<typeof readInstallerLocales>} Resources naming the packaged product.
+ */
+export function brandInstallerLocales(locales, productName) {
+  return locales.map(locale => ({ ...locale, strings: Object.fromEntries(Object.entries(locale.strings)
+    .map(([key, text]) => [key, text.replaceAll('DeepSeek Harness', productName)])) }))
+}
+
+/**
  * Generate guarded NSIS LangString declarations from validated JSON resources.
  * @param {ReturnType<typeof readInstallerLocales>} locales - Resources for all languages or one isolated native-test build.
  * @returns {string} UTF-8 NSIS source, with literal dollar signs, quotes and line breaks escaped.

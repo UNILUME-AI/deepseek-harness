@@ -1,6 +1,6 @@
 /** Typed shell copy for every shipped language owned by the Electron shell. */
 
-export const en = {
+const enCopy = {
   cliCommandMenu: 'Manage dsh Command…',
   cliCommandTitle: 'Manage dsh Command',
   cliCommandLocation: 'Desktop command: {path}',
@@ -194,9 +194,9 @@ export const en = {
 } as const
 
 /** Every Desktop locale supplies the complete English key set. */
-export type DesktopMessages = { readonly [Key in keyof typeof en]: string }
+export type DesktopMessages = { readonly [Key in keyof typeof enCopy]: string }
 
-export const zh = {
+const zhCopy = {
   cliCommandMenu: '管理 dsh 命令…',
   cliCommandTitle: '管理 dsh 命令',
   cliCommandLocation: 'Desktop 命令：{path}',
@@ -390,7 +390,7 @@ export const zh = {
 } as const satisfies DesktopMessages
 
 /** Japanese copy, checked against the English keys. */
-export const ja = {
+const jaCopy = {
   cliCommandMenu: 'dsh コマンドを管理…',
   cliCommandTitle: 'dsh コマンドを管理',
   cliCommandLocation: 'デスクトップコマンド: {path}',
@@ -581,10 +581,10 @@ export const ja = {
   mandatoryCopyFailed: 'リンクをコピーできませんでした。以下から選択してコピーしてください。',
   mandatoryAddress: 'ダウンロードリンク',
   mandatoryNotification: 'アプリに戻り、インストールと再起動を確認してください。',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof enCopy, string>
 
 /** Spanish dictionary, checked against the English keys. */
-export const es = {
+const esCopy = {
   cliCommandMenu: 'Administrar el comando dsh…',
   cliCommandTitle: 'Administrar el comando dsh',
   cliCommandLocation: 'Comando de escritorio: {path}',
@@ -778,7 +778,7 @@ export const es = {
 } satisfies DesktopMessages
 
 /** French dictionary, checked against the English keys. */
-export const fr = {
+const frCopy = {
   cliCommandMenu: 'Gérer la commande dsh…',
   cliCommandTitle: 'Gérer la commande dsh',
   cliCommandLocation: 'Commande de bureau : {path}',
@@ -972,7 +972,7 @@ export const fr = {
 } satisfies DesktopMessages
 
 /** German dictionary, checked against the English keys. */
-export const de = {
+const deCopy = {
   cliCommandMenu: 'dsh-Befehl verwalten…',
   cliCommandTitle: 'dsh-Befehl verwalten',
   cliCommandLocation: 'Desktop-Befehl: {path}',
@@ -1166,7 +1166,7 @@ export const de = {
 } satisfies DesktopMessages
 
 /** Russian dictionary, checked against the English keys. */
-export const ru = {
+const ruCopy = {
   cliCommandMenu: 'Управление командой dsh…',
   cliCommandTitle: 'Управление командой dsh',
   cliCommandLocation: 'Команда Desktop: {path}',
@@ -1360,7 +1360,7 @@ export const ru = {
 } satisfies DesktopMessages
 
 /** Portuguese dictionary, checked against the English keys. */
-export const pt = {
+const ptCopy = {
   cliCommandMenu: 'Gerenciar comando dsh…',
   cliCommandTitle: 'Gerenciar comando dsh',
   cliCommandLocation: 'Comando da área de trabalho: {path}',
@@ -1552,6 +1552,51 @@ export const pt = {
   mandatoryAddress: 'Link de download',
   mandatoryNotification: 'Retorne ao aplicativo para confirmar a instalação e reinicie.',
 } satisfies DesktopMessages
+
+/** Product name and per-key copy that one Desktop build fixes into its bundles. */
+export interface DesktopBrandCopy {
+  readonly appName: { readonly en: string; readonly zh: string }
+  readonly locale: { readonly en?: Readonly<Record<string, string>>; readonly zh?: Readonly<Record<string, string>> }
+}
+
+/** Brand copy the Desktop bundler defines at build time; source runs, such as unit tests, leave it undeclared. */
+declare const DSH_DESKTOP_BRAND_COPY: DesktopBrandCopy
+
+const SHIPPED_PRODUCT_NAME = 'DeepSeek Harness'
+const SHIPPED_BRAND: DesktopBrandCopy = { appName: { en: SHIPPED_PRODUCT_NAME, zh: SHIPPED_PRODUCT_NAME }, locale: {} }
+
+/**
+ * Apply one brand to every shipped dictionary: the shipped product name is replaced throughout, then per-key
+ * replacements, which may contain `{appName}`, apply to English and Chinese. Other languages use the English name.
+ * @param brand - Product names and per-key replacements.
+ * @returns Complete branded dictionaries.
+ * @throws Error when a replacement names a key the dictionaries do not have.
+ */
+export function brandDesktopMessages(brand: DesktopBrandCopy): Record<'en' | 'zh' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt', DesktopMessages> {
+  const apply = (copy: DesktopMessages, appName: string, replacements: Readonly<Record<string, string>> = {}): DesktopMessages => {
+    const unknown = Object.keys(replacements).filter(key => !Object.hasOwn(copy, key))
+    if (unknown.length > 0) throw new Error(`desktop brand: locale.json names unknown keys ${unknown.join(', ')}`)
+    return Object.fromEntries(Object.entries(copy).map(([key, message]) => [key,
+      (replacements[key] ?? message.replaceAll(SHIPPED_PRODUCT_NAME, '{appName}')).replaceAll('{appName}', appName)])) as DesktopMessages
+  }
+  const other = (copy: DesktopMessages): DesktopMessages => apply(copy, brand.appName.en)
+  return {
+    en: apply(enCopy, brand.appName.en, brand.locale.en), zh: apply(zhCopy, brand.appName.zh, brand.locale.zh),
+    ja: other(jaCopy), es: other(esCopy), fr: other(frCopy), de: other(deCopy), ru: other(ruCopy), pt: other(ptCopy),
+  }
+}
+
+const branded = brandDesktopMessages(typeof DSH_DESKTOP_BRAND_COPY === 'undefined' ? SHIPPED_BRAND : DSH_DESKTOP_BRAND_COPY)
+/** English copy carrying this build's brand. */
+export const en: DesktopMessages = branded.en
+/** Chinese copy carrying this build's brand. */
+export const zh: DesktopMessages = branded.zh
+export const ja: DesktopMessages = branded.ja
+export const es: DesktopMessages = branded.es
+export const fr: DesktopMessages = branded.fr
+export const de: DesktopMessages = branded.de
+export const ru: DesktopMessages = branded.ru
+export const pt: DesktopMessages = branded.pt
 
 const dictionaries = { en, zh, ja, es, fr, de, ru, pt }
 

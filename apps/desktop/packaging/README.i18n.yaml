@@ -12,8 +12,8 @@
   en: e14684546258a021
   zh: 45d3ad907ac991e5
 /desktop-packaging/table-of-contents:
-  en: 2e7a187d7d3c7405
-  zh: a8253c1c55144270
+  en: 11f1bb8e717bd767
+  zh: 99df7d3b272a0b37
 /desktop-packaging/choose-a-build-path:
   en: a910dcde9b562c3f
   zh: d61429eebc27446f
@@ -48,8 +48,11 @@
   en: 987213af4dcf7d33
   zh: 1a5ba65059ca6c9c
 /desktop-packaging/local-packs:
-  en: 446ecdb810bc01b8
-  zh: 363e9bfc370eaa05
+  en: 2d29eca475dd3446
+  zh: 0081397da4ceb879
+/desktop-packaging/replace-the-brand:
+  en: 7348de0b4e9f3a5b
+  zh: 524a76545bc204ac
 /desktop-packaging/local-official-bundles-from-a-loopback-registry:
   en: b42f103358d0dfd7
   zh: a534164ad9eb00da
