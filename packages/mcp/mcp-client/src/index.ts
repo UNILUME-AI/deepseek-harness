@@ -28,7 +28,7 @@ import type { McpToolDecorator } from './tools.ts'
 import { McpOAuthCredentials } from './oauth-credentials.ts'
 import type { McpOAuthConfig } from './oauth-options.ts'
 // Side-effect type import: declaration-merges `ctx.tools` onto Context.
-import type {} from '@deepseek-ai/dsh-tools'
+import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 
 export { createMcpToolDefinition } from './tools.ts'
 export { McpLocalError, McpToolError } from './diagnostic.ts'
@@ -102,6 +102,14 @@ export interface StdioConfig {
    * non-function value rejects plugin activation.
    */
   decorateTool?: McpToolDecorator
+  /**
+   * Programmatic hook run before each tool request, including decorator sibling calls.
+   * Throws reject the invocation without sending a request; non-function values reject activation.
+   * @param execution - exact ToolRuntime invocation requesting the call.
+   * @param rawName - upstream tool name sent to the server.
+   * @returns request `params._meta`, or undefined to omit it.
+   */
+  callMeta?: (execution: ToolExecution, rawName: string) => Record<string, unknown> | undefined
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -145,6 +153,14 @@ export interface StreamableHttpConfig {
    * non-function value rejects plugin activation.
    */
   decorateTool?: McpToolDecorator
+  /**
+   * Programmatic hook run before each tool request, including decorator sibling calls.
+   * Throws reject the invocation without sending a request; non-function values reject activation.
+   * @param execution - exact ToolRuntime invocation requesting the call.
+   * @param rawName - upstream tool name sent to the server.
+   * @returns request `params._meta`, or undefined to omit it.
+   */
+  callMeta?: (execution: ToolExecution, rawName: string) => Record<string, unknown> | undefined
 }
 
 /** Configuration for one stdio or Streamable HTTP MCP server. */
@@ -168,6 +184,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // function can never succeed; YAML configuration never carries this field.
   if (config.decorateTool !== undefined && typeof config.decorateTool !== 'function') {
     throw new Error(`mcp-client(${config.serverName}): decorateTool must be a function when provided`)
+  }
+  if (config.callMeta !== undefined && typeof config.callMeta !== 'function') {
+    throw new Error(`mcp-client(${config.serverName}): callMeta must be a function when provided`)
   }
   if (hasOAuthWithAuthorizationHeader(config)) {
     throw new Error('MCP OAuth and an Authorization header cannot be configured together')

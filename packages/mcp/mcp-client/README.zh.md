@@ -62,6 +62,7 @@ kind: "package-reference"
 | `startupTimeoutMs` | 未设置 | 模板解析、协商、连接及初次工具同步的可选预算 |
 | `closeTimeoutMs` | `5,000` | 传输关闭与待处理本地工作完全结算的预算 |
 | `expandTemplates` | `false` | 在运行时解析传输字符串中的 `${credential:REF}`，并在诊断中替换已解析的值 |
+| `callMeta` | — | 仅供编程式调用方使用的 `(execution: ToolExecution, rawName: string) => Record<string, unknown> \| undefined`；在每次 `tools/call` 前运行，包括装饰器的兄弟调用。返回的对象成为 `params._meta`；省略钩子或返回 `undefined` 时不带该字段。钩子抛错时本次调用失败且不发请求；非函数值会拒绝插件激活。 |
 | `maxInstructionBytes` | `32,768` | 包括服务器归属信息在内的服务器指令 UTF-8 字节上限；超出时连接失败 |
 | `failOnStartupError` | `false` | 初始连接或工具同步失败时拒绝插件激活 |
 | `reconnect.enabled` | `true` | 连接丢失后自动重新连接 |

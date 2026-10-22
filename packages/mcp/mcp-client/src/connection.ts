@@ -240,6 +240,7 @@ export function startConnection(
           ...binding.redacting ? { redact: (text: string) => binding.redact(text) } : {},
           ...loader === undefined ? {} : { loader },
           ...config.decorateTool === undefined ? {} : { decorateTool: config.decorateTool },
+          ...config.callMeta === undefined ? {} : { callMeta: config.callMeta },
           registrar: status,
         }, disposers, () => isCurrent(record))
       })

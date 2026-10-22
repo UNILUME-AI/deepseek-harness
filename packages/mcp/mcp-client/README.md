@@ -62,6 +62,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `startupTimeoutMs` | unset | Optional budget for template resolution, negotiation, connection, and the initial tool sync |
 | `closeTimeoutMs` | `5,000` | Budget for transport closure and pending local work to settle |
 | `expandTemplates` | `false` | Resolve `${credential:REF}` in transport strings at runtime and redact resolved values from diagnostics |
+| `callMeta` | — | Programmatic-only `(execution: ToolExecution, rawName: string) => Record<string, unknown> \| undefined`; runs before every `tools/call`, including decorator sibling calls. The returned object becomes `params._meta`; omission or `undefined` leaves it absent. A thrown error fails the call without sending a request; a non-function rejects plugin activation. |
 | `maxInstructionBytes` | `32,768` | Maximum UTF-8 bytes of server instructions including attribution; an oversized value rejects the connection |
 | `failOnStartupError` | `false` | Reject plugin activation when the initial connection or tool synchronization fails |
 | `reconnect.enabled` | `true` | Reconnect automatically after a lost connection |
