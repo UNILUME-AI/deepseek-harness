@@ -159,6 +159,17 @@
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
+/* Plugin-drawn groups above the Official group, spaced like the page's own groups. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.sections:empty {
+  display: none;
+}
+
 .pageHead {
   display: flex;
   flex-wrap: wrap;
