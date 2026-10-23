@@ -129,7 +129,7 @@ ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
 
 访问控制：插件入口、页面、刷新提示、Host 变更订阅与 `pluginNavigation` 只在当前 Peer 可以调用 `pluginManager/listBundles` 时存在；之后每次授权都会重读已加载过的列表，撤权期间 `pluginChanges` 不更新。owner 始终有权限。
 
-插件要管理的东西若不是组合包（例如它连接的账号），用 `plugins.list.section` 列出：它渲染在**已安装**标签页自带分组之上，拿到页面自己的 `Group` 与 `Card` 组件，条目与列表其余部分同一外观。卡片用 `openPage(id)` 打开插件自己的页面，其他插件用 `ctx.pluginNavigation.openPage(id)` 打开。那一页就是以该 id 为 key 的 `plugins.page` 条目：用页面的 `Head`（面包屑、图标与页头控件）画页头，经 `onBack` 回到列表；其下的内容（含子页）由插件自己画。离开插件面板时与其他页面一样回到列表。
+插件要管理的东西若不是组合包（例如它连接的账号），用 `plugins.list.section` 列出：它渲染在**已安装**标签页自带分组之上，拿到页面自己的 `Group` 与 `Card` 组件，条目与列表其余部分同一外观。卡片用 `openPage(id)` 打开插件自己的页面，其他插件用 `ctx.pluginNavigation.openPage(id)` 打开。那一页就是以该 id 为 key 的 `plugins.page` 条目：用页面的 `Head`（面包屑、图标与页头控件）画页头，经 `onBack` 回到列表；其下的内容（含子页）由插件自己画。离开插件面板时与其他页面一样回到列表；没有条目注册的 id 也显示列表。
 
 ```tsx ignore-check
 ctx.slots.inject('plugins.list.section', () => ctx.slots.register({

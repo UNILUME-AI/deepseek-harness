@@ -3,7 +3,7 @@
  * the three slots the page declares (the official plugins listed beside the
  * official bundles, the bundles with a form on their page, the rows with a
  * page of their own) and from the Factory-declared `settings.section` (the
- * plugins' settings pages). The projection follows the slot ledgers and the
+ * plugins' settings pages), plus the plugin-drawn pages and list sections. The projection follows the slot ledgers and the
  * active locale and keeps its snapshot until one of them moves.
  */
 
@@ -37,6 +37,10 @@ export interface ConfigLedger {
   readonly bundles: ReadonlySet<string>
   readonly rows: ReadonlySet<string>
   readonly sections: readonly SettingsSectionItem[]
+  /** The keys of the `plugins.page` entries. */
+  readonly pages: ReadonlySet<string>
+  /** How many `plugins.list.section` entries there are. */
+  readonly listSections: number
 }
 
 /**
@@ -49,7 +53,7 @@ export function rowConfigKey(bundle: string, rowId: string): string {
   return `${bundle}#${rowId}`
 }
 
-const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 'settings.section'] as const
+const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 'settings.section', 'plugins.page', 'plugins.list.section'] as const
 
 /**
  * Project the configuration ledgers as one observable the page binds.
@@ -59,8 +63,8 @@ const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 's
 export function configLedgerSource(ctx: ClientContext): HostObservable<ConfigLedger> {
   let versions: readonly number[] = []
   let revision = -1
-  let ledger: ConfigLedger = { items: [], bundles: new Set(), rows: new Set(), sections: [] }
-  const keysOf = (name: 'plugins.bundle.config' | 'plugins.row.config'): ReadonlySet<string> =>
+  let ledger: ConfigLedger = { items: [], bundles: new Set(), rows: new Set(), sections: [], pages: new Set(), listSections: 0 }
+  const keysOf = (name: 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.page'): ReadonlySet<string> =>
     new Set(ctx.slots.entries(name).flatMap(entry => entry.options.key === undefined ? [] : [entry.options.key]))
   return {
     getSnapshot: () => {
@@ -86,6 +90,8 @@ export function configLedgerSource(ctx: ClientContext): HostObservable<ConfigLed
               ...entry.module === undefined ? {} : { module: entry.module },
             }
           }),
+          pages: keysOf('plugins.page'),
+          listSections: ctx.slots.entries('plugins.list.section').length,
         }
       }
       return ledger
