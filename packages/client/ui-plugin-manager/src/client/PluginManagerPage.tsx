@@ -39,7 +39,7 @@ import {
   type PluginManagerFace, type PluginManagerState, type RegistryChoice, type VersionCheck,
 } from './manager-store.ts'
 import { managementText, noticeText, packageText, registryText, restartText, rowText, type Translate } from './presentation.ts'
-import type { PluginPackageRef, PluginRowRef, PluginsSubject } from './slot-contract.ts'
+import type { PluginCardProps, PluginGroupProps, PluginPackageRef, PluginPageHeadProps, PluginRowRef, PluginsSubject } from './slot-contract.ts'
 import type { ConfigPageForm } from './slot-contract.ts'
 import { UpdateDialog, VersionSection } from './versions.tsx'
 import { BuildApproval } from './BuildApproval.tsx'
@@ -56,6 +56,7 @@ export type PluginManagerPageProps =
     | 'plugins.item' | 'plugins.item.control' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
     | 'plugins.add.actions' | 'plugins.tab'
     | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'
+    | 'plugins.list.section' | 'plugins.page'
   >
   & PropsRenderFactories
   & InjectFace<PluginManagerFace & PluginHeaderLayoutFace>
@@ -586,6 +587,30 @@ function updateAvailable(pkg: PackageView): boolean {
   if (!pkg.installed || !pkg.removable || pkg.availability === 'installation' || target === undefined) return false
   return pkg.version !== target.version
     || ((target.spec.startsWith('link:') || pkg.source?.startsWith('link:') === true) && pkg.source !== target.spec)
+}
+
+/** A `plugins.list.section` entry's card in the page's own card chrome. */
+function SectionCard({ t, ...head }: PluginCardProps & { readonly t: Translate }): ReactNode {
+  return <li className={`${css.card} ${css.cardLink}`}><CardHead t={t} {...head} description={head.description} /></li>
+}
+
+/** A `plugins.list.section` entry's group in the page's own group chrome. */
+function SectionGroup({ title, count, children }: PluginGroupProps): ReactNode {
+  return (
+    <section className={css.group} data-plugin-scope="global" data-plugin-group="section">
+      <div className={css.groupHead}>
+        <h3 className={css.groupTitle}>{title}</h3>
+        {count === undefined ? null : <span className={css.count} data-plugin-count={count}>{count}</span>}
+      </div>
+      <ul className={css.cards}>{children}</ul>
+    </section>
+  )
+}
+
+/** A `plugins.page` entry's head: the page's crumb, icon frame, and head actions. */
+function PageHead({ crumb, onBack, icon, actions }: PluginPageHeadProps): ReactNode {
+  const head = actions === undefined ? undefined : <div className={css.detailActions}>{actions}</div>
+  return <DetailTop crumbLabel={crumb} crumbText={crumb} onBack={onBack} icon={icon} actions={head} />
 }
 
 /**
@@ -1704,7 +1729,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     : ledger.sections.filter(section => section.module === pkg.name)
   const openRow = view.kind === 'row' && openPkg !== undefined ? openPkg.rows.find(row => row.rowId === view.rowId) : undefined
   const onInstalled = tab === INSTALLED_TAB
-  const showsCards = !onInstalled || (openPkg === undefined && openItem === undefined)
+  const openPage = view.kind === 'page' ? view.id : undefined
+  // One component per translator, so section cards keep their identity across renders
+  const sectionCard = useMemo(() => function Card(card: PluginCardProps): ReactNode { return <SectionCard t={t} {...card} /> }, [t])
+  const showsCards = !onInstalled || (openPkg === undefined && openItem === undefined && openPage === undefined)
   const detailFromMore = (view.kind === 'package' || view.kind === 'row')
     && (view.from === 'more' || (openPkg !== undefined && MORE_BUNDLES.includes(view.name) && !pinned.has(view.name)))
   const showsMoreList = onInstalled && showsCards && (view.kind === 'more' || detailFromMore)
@@ -1975,10 +2003,14 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             />
           )
           : null}
+        {onInstalled && openPage !== undefined
+          ? <div className={css.detail} data-plugin-page={openPage}>{renderSlot('plugins.page', { onBack: () => { setView({ kind: 'list' }) }, Head: PageHead }, { entryKey: openPage })}</div>
+          : null}
         {onInstalled && loaded && openItem !== undefined
           ? <ItemDetail icon={rowIcons.get(openItem.id)} form={formFor(openItem.id)} item={openItem}
             t={t} renderSlot={renderSlot} onBack={backToList} />
           : null}
+        {loaded && installedCards && !showsMoreList ? renderSlot('plugins.list.section', { Card: sectionCard, Group: SectionGroup, openPage: (id: string) => { setView({ kind: 'page', id }) } }) : null}
         {loaded && installedCards
           ? basicCards.length === 0 && official.length === 0 && mine.length === 0 && state.status !== 'error'
             ? <div className={css.installedPanel} {...installedPanel}><p className={css.empty}>{t('empty')}</p></div>
