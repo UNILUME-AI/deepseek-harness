@@ -74,6 +74,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@modelcontextprotocol/server`](https://github.com/modelcontextprotocol/typescript-sdk) | MIT |
 | [`@mtcute/core`](https://github.com/mtcute/mtcute) | MIT |
 | [`@mtcute/wasm`](https://github.com/mtcute/mtcute) | MIT |
+| [`@napi-rs/keyring`](https://github.com/Brooooooklyn/keyring-node) | MIT |
 | [`@noble/hashes`](https://github.com/paulmillr/noble-hashes) | MIT |
 | [`@octokit/webhooks`](https://github.com/octokit/webhooks.js) | MIT |
 | [`@openai/codex`](https://github.com/openai/codex) | Apache-2.0 |
