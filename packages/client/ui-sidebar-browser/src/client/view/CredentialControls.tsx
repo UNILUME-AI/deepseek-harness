@@ -1,8 +1,8 @@
 /** Desktop-only user controls; secret inputs are cleared as soon as the single add IPC is dispatched. */
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, SubmitEvent } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BrowserCredentials, CredentialEntry, CredentialFillResult, FillFieldType } from '../../types.ts'
 import css from './Credentials.module.css'
 

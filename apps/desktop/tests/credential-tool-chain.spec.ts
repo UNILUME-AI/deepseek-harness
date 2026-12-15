@@ -25,6 +25,7 @@ import type { CredentialRequestMessage } from '@deepseek-ai/dsh-desktop-credenti
 import type { DesktopBrowserLeaseId } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import { createCredentialRequestHandler } from '../src/credential-host.ts'
 import { CredentialVault } from '../src/credential-vault.ts'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 const electronMock = vi.hoisted(() => {
   const mockDialog = {
@@ -130,7 +131,7 @@ describe('credential tool chain from vault to model-visible text', () => {
         ctx.effect(() => () => { dispose() }, 'test: chain tools')
       }
 
-      const list = await ctx.tools.execute({
+      const list = await executeModelToolFixture(ctx, {
         signal: new AbortController().signal,
         callId: ToolCallId('call-chain-list'),
         name: CREDENTIALS_LIST_TOOL,
@@ -140,7 +141,7 @@ describe('credential tool chain from vault to model-visible text', () => {
       expect(text(list)).toBe('Credentials for https://example.com:\n'
         + `- Shop (id: ${id}, username: alice, one-time code available)`)
 
-      const fill = await ctx.tools.execute({
+      const fill = await executeModelToolFixture(ctx, {
         signal: new AbortController().signal,
         callId: ToolCallId('call-chain-fill'),
         name: CREDENTIALS_FILL_TOOL,

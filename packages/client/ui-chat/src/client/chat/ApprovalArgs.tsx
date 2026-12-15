@@ -1,5 +1,5 @@
 /** Structured Tool-argument detail for approvals whose correlated call carries no shell command. */
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './ApprovalArgs.module.css'
 
 /** Longest single displayed string, in code points, before it is cut and marked with an ellipsis. */

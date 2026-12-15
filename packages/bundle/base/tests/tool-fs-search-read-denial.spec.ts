@@ -2,7 +2,8 @@
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -13,6 +14,7 @@ import { linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 async function setup(mode: 'read-only' | 'workspace-write' | 'danger-full-access' = 'workspace-write', nestedWorkspace = false) {
   const root = mkdtempSync(join(tmpdir(), 'dsh-grep-denied-'))
@@ -41,16 +43,17 @@ async function setup(mode: 'read-only' | 'workspace-write' | 'danger-full-access
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: root, deniedReadPaths: [extra] })
   await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(ToolFsSearch, { sampleOverCapGlobResults: false, grepMaxMatches: 1 })
   const sessionId = SessionId('grep-read-denial')
-  const session = Session.create(sessionId, undefined, {
+  const session = await createUnpublishedSession(ctx, { id: sessionId, header: {
     version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: 0, isSeeded: false, cwd: workdir,
-  })
-  const agent = { session } as Agent
+  } })
+  const agent = { session } as unknown as Agent
   let callId = 0
-  const grep = (path?: string, withAgent = true) => ctx.tools.execute({
+  const grep = (path?: string, withAgent = true) => executeModelToolFixture(ctx, {
     callId: ToolCallId(`credential-grep-${++callId}`), name: 'grep',
     arguments: { pattern: 'line', ...path === undefined ? {} : { path } },
     signal: new AbortController().signal, ...withAgent ? { agent } : {},
@@ -143,7 +146,7 @@ describe('grep read exclusions', () => {
 
   it('keeps glob path-only discovery unchanged', async () => {
     const test = await setup()
-    const result = await test.ctx.tools.execute({
+    const result = await executeModelToolFixture(test.ctx, {
       callId: ToolCallId('credential-glob'), name: 'glob', arguments: { pattern: '*.yaml', path: test.root },
       signal: new AbortController().signal,
     })

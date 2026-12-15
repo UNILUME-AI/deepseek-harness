@@ -78,8 +78,8 @@ type DesktopHostEvent = ReadyEvent | FatalEvent | PlatformSessionEvent | {
 type CredentialRequestEvent = CredentialRequestMessage
 
 /** Correlated answer to one shell control request. */
-type DesktopHostControlResponse = Extract<DesktopHostEvent, { readonly requestId: number; readonly active: boolean }
-  | { readonly requestId: number; readonly activeTasks: boolean }>
+type DesktopHostControlResponse = Exclude<Extract<DesktopHostEvent, { readonly requestId: number }>,
+  { readonly type: 'credentials-list' | 'credentials-fill' }>
 
 /** What quitting now would affect, as reported by the Host. */
 export interface DesktopQuitInspection {

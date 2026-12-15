@@ -11,7 +11,10 @@ import Tools from '@deepseek-ai/dsh-tools'
 import Llm, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
 import AttachmentLocal from '@deepseek-ai/dsh-attachment-local'
-import Sessions, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import Sessions from '@deepseek-ai/dsh-session-store'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import Agents from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
@@ -36,7 +39,7 @@ class FixtureImageModel extends LlmAdapter {
 export async function loadSidebarProvider(directory: string, config: Provider.Config): Promise<{ ctx: Context; agent: Agent }> {
   const modules = new Map<string, unknown>([
     ['browserUse', BrowserUse], ['prompt', SystemPrompt], ['tools', Tools], ['llm', Llm],
-    ['sessions', Sessions], ['agents', Agents], ['loop', AgentLoop], ['projections', Projections],
+    ['toolRegistry', NativeToolRegistry], ['sessions', Sessions], ['sessionData', MemorySessionDataService], ['agents', Agents], ['loop', AgentLoop], ['projections', Projections],
     ['attachments', AttachmentLocal],
     ['model', { inject: ['llm'], apply(ctx: Context) {
       ctx.effect(() => ctx.llm.registerAdapter(['sidebar-fixture'], new FixtureImageModel()))

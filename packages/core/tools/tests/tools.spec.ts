@@ -28,6 +28,7 @@ import ToolRuntime, { ToolContextUnavailableError, defineTool, projectToolSchema
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -276,13 +277,13 @@ describe('ToolRuntime', () => {
         return 'ok'
       },
     })
-    const omitted = await ctx.tools.execute({
-      signal: testToolSignal, callId: ToolCallId('c1'), name: 'void-meta-tool', arguments: { omit: true },
+    const omitted = await executeModelToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>('c1'), name: 'void-meta-tool', arguments: { omit: true },
     })
     expect(omitted).toEqual({ content: [{ type: 'text', text: 'ok' }], isError: false, value: 'ok' })
     expect('meta' in omitted).toBe(false)
-    const projected = await ctx.tools.execute({
-      signal: testToolSignal, callId: ToolCallId('c2'), name: 'void-meta-tool', arguments: { omit: false },
+    const projected = await executeModelToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>('c2'), name: 'void-meta-tool', arguments: { omit: false },
     })
     expect(projected).toEqual({
       content: [{ type: 'text', text: 'ok' }], isError: false, meta: { card: true }, value: 'ok',

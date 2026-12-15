@@ -2076,8 +2076,8 @@ describe('desktop main startup', () => {
   it('passes Sidebar authentication to the Host and waits for the relay before quitting', async () => {
     vi.stubGlobal('process', { ...process, platform: 'darwin' })
     const host = await readyForUpdate()
-    expect(host.environment?.DSH_SIDEBAR_BROWSER_SOCKET).toBe('fixture-sidebar.sock')
-    expect(host.environment?.DSH_SIDEBAR_BROWSER_TOKEN).toBe('0'.repeat(64))
+    expect(host.options.environment?.DSH_SIDEBAR_BROWSER_SOCKET).toBe('fixture-sidebar.sock')
+    expect(host.options.environment?.DSH_SIDEBAR_BROWSER_TOKEN).toBe('0'.repeat(64))
     let finish!: () => void
     sidebar.close.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
     harness.app.quit()

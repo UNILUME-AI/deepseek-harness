@@ -741,11 +741,11 @@ describe('Session MCP Loader composition', () => {
       }
     }
     const { ctx } = await load(false, undefined, undefined, undefined, 'native', undefined, decorateTool)
-    const owner = await ctx.agents.create({ sessionId: SessionId('decorated-browser') })
+    const owner = await ctx.agents.create({ sessionId: brandString<SessionId>('decorated-browser') })
     await warm(ctx, owner.agent)
-    const visit = ctx.tools.schemas(owner.agent).find(tool => tool.name === TOOL)!
+    const visit = ctx.tools.getAll(owner.agent).find(tool => tool.name === TOOL)!
     expect(visit.description).toBe('Decorated visit.')
-    const untouched = ctx.tools.schemas(owner.agent).find(tool => tool.name === 'mcp__browser-fixture__disconnect')!
+    const untouched = ctx.tools.getAll(owner.agent).find(tool => tool.name === 'mcp__browser-fixture__disconnect')!
     expect(untouched.description).toBe('Disconnect the fixture.')
     expect((await execute(ctx, owner.agent)).content).toEqual([{ type: 'text', text: 'Visit 1: direct-decorated' }])
   })
@@ -771,10 +771,10 @@ describe('Session MCP Loader composition', () => {
 it('resolves startup environment per acquisition and releases an exclusive reservation after resolution fails', async () => {
   const env = vi.fn<() => Promise<Record<string, string>>>().mockRejectedValueOnce(new Error('fixture credential unavailable')).mockResolvedValue({})
   const { ctx, root } = await load(true, undefined, undefined, undefined, 'native', env)
-  await expect(ctx.agents.create({ sessionId: SessionId('missing-credential') })).rejects.toThrow('fixture credential unavailable')
+  await expect(ctx.agents.create({ sessionId: brandString<SessionId>('missing-credential') })).rejects.toThrow('fixture credential unavailable')
   await expect(events(root)).rejects.toMatchObject({ code: 'ENOENT' })
-  const handle = await ctx.agents.create({ sessionId: SessionId('resolved-credential') })
-  expect(ctx.tools.schemas(handle.agent).some(tool => tool.name === TOOL)).toBe(true)
+  const handle = await ctx.agents.create({ sessionId: brandString<SessionId>('resolved-credential') })
+  expect(ctx.tools.getAll(handle.agent).some(tool => tool.name === TOOL)).toBe(true)
   expect(env).toHaveBeenCalledTimes(2)
   await handle.dispose()
 })

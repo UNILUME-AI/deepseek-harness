@@ -55,8 +55,11 @@ function hostProcess(
   onCredentialRequest?: (request: DesktopCredentialHostRequest) => Promise<DesktopCredentialHostResponse>,
   onFailure?: (error: Error) => void,
 ): DesktopHostProcess {
-  const host = new DesktopHostProcess(process.execPath, project, project, undefined, process.env, onFailure,
-    undefined, undefined, undefined, onCredentialRequest)
+  const host = new DesktopHostProcess(process.execPath, project, project, {
+    environment: process.env,
+    ...onFailure === undefined ? {} : { onFailure },
+    ...onCredentialRequest === undefined ? {} : { onCredentialRequest },
+  })
   hosts.push(host)
   return host
 }

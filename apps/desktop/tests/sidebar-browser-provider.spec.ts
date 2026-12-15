@@ -7,6 +7,7 @@ import { expect, it, vi } from 'vitest'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import * as Provider from '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp'
 import { loadSidebarProvider } from './sidebar-browser-provider.ts'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 it('registers only read and navigation tools and rejects guessed script tool names at execution', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'sidebar-provider-'))
@@ -19,12 +20,12 @@ it('registers only read and navigation tools and rejects guessed script tool nam
     dispose = () => ctx.fiber.dispose()
     expect(agent.session.header.cwd).toBe(resolve(directory))
     for (const rawName of ['browser_snapshot', 'browser_take_screenshot']) {
-      const schema = ctx.tools.schemas(agent).find(tool => tool.name === `mcp__sidebar-browser__${rawName}`)!
+      const schema = ctx.tools.getAll(agent).find(tool => tool.name === `mcp__sidebar-browser__${rawName}`)!
       expect(schema.parameters.properties).not.toHaveProperty('filename')
       expect(schema.parameters.required ?? []).not.toContain('filename')
       expect(schema.parameters.additionalProperties).toBe(false)
     }
-    const names = ctx.tools.schemas(agent).map(tool => tool.name).filter(name => name.startsWith('mcp__sidebar-browser__'))
+    const names = ctx.tools.getAll(agent).map(tool => tool.name).filter(name => name.startsWith('mcp__sidebar-browser__'))
     expect(names).toContain('mcp__sidebar-browser__browser_snapshot')
     expect(names).toContain('mcp__sidebar-browser__browser_take_screenshot')
     expect(names).toContain('mcp__sidebar-browser__browser_navigate')
@@ -42,7 +43,7 @@ it('registers only read and navigation tools and rejects guessed script tool nam
       execute: async () => { page = 'changed'; return 'changed' },
     })
     try {
-      const result = await ctx.tools.execute({
+      const result = await executeModelToolFixture(ctx, {
         agent, name: 'mcp__sidebar-browser__browser_evaluate', arguments: {}, callId: ToolCallId('script'), signal: new AbortController().signal,
       })
       expect(result.isError).toBe(true)
@@ -78,7 +79,7 @@ it('refuses direct filenames without creating or truncating files and refuses no
       const missing = `${rawName}.new`
       try {
         for (const filename of ['package.json', missing]) {
-          const result = await ctx.tools.execute({
+          const result = await executeModelToolFixture(ctx, {
             agent, name, arguments: { filename }, callId: ToolCallId(`${rawName}-${filename}`), signal: new AbortController().signal,
           })
           expect(await readFile(existing, 'utf8')).toBe(original)
@@ -90,7 +91,7 @@ it('refuses direct filenames without creating or truncating files and refuses no
       } finally { writer.mockRestore() }
     }
     for (const url of ['about:blank', 'about:blank#page', 'javascript:document.body.remove()', 'file:///page.html']) {
-      const result = await ctx.tools.execute({
+      const result = await executeModelToolFixture(ctx, {
         agent, name: 'mcp__sidebar-browser__browser_navigate', arguments: { url }, callId: ToolCallId('navigation'), signal: new AbortController().signal,
       })
       expect(result.isError).toBe(true)

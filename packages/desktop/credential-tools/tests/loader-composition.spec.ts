@@ -71,13 +71,13 @@ async function boot(): Promise<Context> {
 describe('desktop-credential-tools Loader composition', () => {
   it('registers credentials_list and credentials_fill from a cordis.yml row and removes them on dispose', async () => {
     const ctx = await boot()
-    expect(ctx.tools.schemas().map(schema => schema.name).sort()).toEqual(['credentials_fill', 'credentials_list'])
+    expect(ctx.tools.getAll().map(schema => schema.name).sort()).toEqual(['credentials_fill', 'credentials_list'])
     const entry = [...ctx.loader.entries()].find(candidate => candidate.options.name === '@deepseek-ai/dsh-desktop-credential-tools')
     expect(entry).toBeDefined()
     const fiber = entry!.fiber!
     ctx.loader.remove(entry!.id)
     await fiber.dispose()
-    expect(ctx.tools.schemas()).toEqual([])
+    expect(ctx.tools.getAll()).toEqual([])
   }, 30_000)
 
   it.each([
@@ -104,7 +104,7 @@ describe('desktop-credential-tools Loader composition', () => {
     await ctx.plugin(ToolRuntime)
     await ctx.plugin(Loader).await()
     ctx.loader.builtins['desktop-credential-tools'] = CredentialTools
-    await ctx.loader.root.update([{ ...configured[0]!, name: 'cordis:desktop-credential-tools' }])
+    await ctx.loader.root.update([{ ...configured.data[0]!, name: 'cordis:desktop-credential-tools' }])
     await ctx.loader.await()
     const entry = ctx.loader.resolve('desktop-credential-tools')
     expect(entry.disabled).toBe(disabled)

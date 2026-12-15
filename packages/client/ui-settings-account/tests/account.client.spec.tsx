@@ -314,7 +314,7 @@ it.each([en, zh])('keeps profile and account actions available without wallet UI
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
   render(<AccountMenu {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
-    useTheme={selector => selector(operations.hooks.theme.getSnapshot())} wide
+    useTheme={selector => selector(themeOf('light'))} wide
     openOnboarding={() => {}} openSettings={() => {}} t={key => copy[key as AccountKey]} />)
   fireEvent.click(screen.getByRole('button', { name: copy.menu }))
   fireEvent.click(screen.getByRole('menuitem', { name: copy.contactUs }))

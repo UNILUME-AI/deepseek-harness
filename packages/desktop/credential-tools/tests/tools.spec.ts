@@ -10,6 +10,7 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { createCredentialTools, CREDENTIALS_FILL_TOOL, CREDENTIALS_LIST_TOOL, type CredentialToolBridge } from '../src/index.ts'
 import { credentialId, type CredentialFillResult, type CredentialListResult } from '../src/protocol.ts'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 const SECRET = 'p"a\\b\n秘\u2028\u2029c'
 
@@ -47,7 +48,7 @@ async function setup(results: {
 
 let callCounter = 0
 async function callTool(ctx: Context, name: string, args: unknown) {
-  return ctx.tools.execute({
+  return executeModelToolFixture(ctx, {
     signal: new AbortController().signal,
     callId: ToolCallId(`call-${++callCounter}`),
     name,
@@ -63,7 +64,7 @@ describe('desktop credential tools', () => {
   it('registers both tools with reference-only parameters', async () => {
     const { ctx } = await setup({})
     try {
-      const schemas = ctx.tools.schemas()
+      const schemas = ctx.tools.getAll()
       const list = schemas.find(schema => schema.name === CREDENTIALS_LIST_TOOL)
       const fill = schemas.find(schema => schema.name === CREDENTIALS_FILL_TOOL)
       expect(list).toBeDefined()
@@ -153,7 +154,7 @@ describe('desktop credential tools', () => {
   it('tells the model up front that an interrupted fill has an unknown outcome', async () => {
     const { ctx } = await setup({ fill: { ok: false, error: 'unavailable' } })
     try {
-      const schemas = ctx.tools.schemas()
+      const schemas = ctx.tools.getAll()
       const fill = schemas.find(schema => schema.name === CREDENTIALS_FILL_TOOL)
       expect(fill!.description).toContain('the outcome is unknown')
       expect(fill!.description).toContain('Confirm with the user')
@@ -163,7 +164,7 @@ describe('desktop credential tools', () => {
       // `unavailable` as "nothing was filled" for an aborted call.
       const controller = new AbortController()
       controller.abort()
-      const result = await ctx.tools.execute({
+      const result = await executeModelToolFixture(ctx, {
         signal: controller.signal,
         callId: ToolCallId('call-aborted'),
         name: CREDENTIALS_FILL_TOOL,

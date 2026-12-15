@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import SandboxedFileSystem from '@deepseek-ai/dsh-fs-sandbox'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
@@ -17,6 +18,7 @@ async function fixture(mode: SandboxMode, onTestFinished: (cleanup: () => Promis
   await writeFile(file, 'test secret', { mode: 0o600 })
   ctx.provide('credentials', { agentDeniedReadPaths: [file] })
   await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: root })
   await ctx.plugin(SandboxedFileSystem, { cwd: root })
   return { ctx, fs: ctx.fs, root, file }
@@ -87,7 +89,7 @@ describe('confined filesystem content reads', () => {
 
   it('uses the initiating session rather than the deployment mode', async ({ onTestFinished }) => {
     const { ctx, fs, file } = await fixture('danger-full-access', onTestFinished)
-    const session = Session.create(SessionId('read-denial'))
+    const session = await createUnpublishedSession(ctx, { id: SessionId('read-denial') })
     setSandboxMode(session, 'workspace-write')
     ctx.provide('agents', { currentInitiator: () => ({ session }) })
     await expect(fs.readText(await fs.resolve(file))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })

@@ -55,7 +55,7 @@ it.each([
   { capabilities: { accountRequired: 'yes' }, welcome: false },
   { capabilities: undefined, welcome: false },
 ])('decides the welcome from account capabilities parsed off the RPC response: %j', async ({ capabilities, welcome }) => {
-  const send: Parameters<typeof connectDesktopWelcome>[1] = async (_input, init) => {
+  const send: Parameters<typeof connectDesktopWelcome>[2] = async (_input, init) => {
     if (init?.method !== 'POST') return new Response('index')
     const { rpcId, method } = JSON.parse(init.body as string) as { rpcId: string; method: string }
     const value: unknown = method === 'settings/describe'
@@ -66,7 +66,7 @@ it.each([
           : { EXAMPLE_API_KEY: { configured: true, writable: true } }
     return Response.json({ type: 'server-response', rpcId, result: { ok: true, value } })
   }
-  const state = await (await connectDesktopWelcome('http://127.0.0.1:19387/?token=fixture', send)).read()
+  const state = await (await connectDesktopWelcome('http://127.0.0.1:19387/?token=fixture', 'dsh_desktop=fixture', send)).read()
   expect(state.hasApiKey).toBe(true)
   expect(needsWelcome(state)).toBe(welcome)
 })

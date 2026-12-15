@@ -10,6 +10,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { apply, type Config } from '../src/index.ts'
 import { createFixtureServer } from './fixture-server.ts'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 const { mockTransport } = vi.hoisted(() => ({ mockTransport: vi.fn<() => Transport>() }))
 vi.mock('../src/transport.ts', () => ({ createTransport: mockTransport }))
@@ -57,6 +58,10 @@ async function connect(transport: Config['transport'], hooks: CallHooks = {}, le
   const common = {
     serverName: 'fixture',
     toolCallTimeoutMs: 60_000,
+    closeTimeoutMs: 5_000,
+    expandTemplates: false,
+    toolLoading: 'eager' as const,
+    catalogDescriptionMaxLength: 160,
     failOnStartupError: true,
     reconnect: { enabled: false },
     ...hooks,
@@ -79,7 +84,7 @@ describe.each(['stdio', 'streamable-http'] as const)('callMeta over %s', (transp
     const signal = new AbortController().signal
 
     for (const callId of ['turn-1', 'turn-2']) {
-      const result = await ctx.tools.execute({
+      const result = await executeModelToolFixture(ctx, {
         callId: ToolCallId(callId), name: 'mcp__fixture__add', arguments: { a: 2, b: 3 }, signal,
       })
       expect(result).toMatchObject({ isError: false, content: [{ type: 'text', text: '5' }] })
@@ -114,7 +119,7 @@ describe.each(['stdio', 'streamable-http'] as const)('callMeta over %s', (transp
         : tool,
     }, true)
 
-    const result = await ctx.tools.execute({
+    const result = await executeModelToolFixture(ctx, {
       callId: ToolCallId('without-meta'), name: 'mcp__fixture__add', arguments: { a: 2, b: 3 },
       signal: new AbortController().signal,
     })
@@ -148,7 +153,7 @@ describe.each(['stdio', 'streamable-http'] as const)('callMeta over %s', (transp
         }
         : tool,
     })
-    const result = await ctx.tools.execute({
+    const result = await executeModelToolFixture(ctx, {
       callId: ToolCallId('decorated'), name: 'mcp__fixture__add', arguments: { a: 2, b: 3 },
       signal: new AbortController().signal,
     })
@@ -173,7 +178,7 @@ describe.each(['stdio', 'streamable-http'] as const)('callMeta over %s', (transp
     const { ctx, requests, callTool } = await connect(transport, {
       callMeta: () => { throw error },
     })
-    const result = await ctx.tools.execute({
+    const result = await executeModelToolFixture(ctx, {
       callId: ToolCallId('failed-meta'), name: 'mcp__fixture__add', arguments: { a: 2, b: 3 },
       signal: new AbortController().signal,
     })
@@ -198,7 +203,7 @@ describe.each(['stdio', 'streamable-http'] as const)('callMeta over %s', (transp
         }
         : tool,
     })
-    const result = await ctx.tools.execute({
+    const result = await executeModelToolFixture(ctx, {
       callId: ToolCallId('failed-sibling-meta'), name: 'mcp__fixture__add', arguments: { a: 2, b: 3 },
       signal: new AbortController().signal,
     })

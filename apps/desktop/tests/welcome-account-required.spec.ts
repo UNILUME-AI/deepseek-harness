@@ -24,7 +24,7 @@ describe('desktop welcome authentication requirements', () => {
 describe('desktop welcome account policy projection', () => {
   it.each([undefined, {}, { wallet: false }, { accountRequired: false }, { accountRequired: true }])(
     'reads the requirement from the same account snapshot as sign-in state: %j', async (capabilities) => {
-      const send: Parameters<typeof connectDesktopWelcome>[1] = async (_input, init) => {
+      const send: Parameters<typeof connectDesktopWelcome>[2] = async (_input, init) => {
         if (init?.method !== 'POST') return new Response('index')
         const { rpcId, method } = JSON.parse(init.body as string) as { rpcId: string; method: string }
         const value: unknown = method === 'settings/describe'
@@ -36,7 +36,7 @@ describe('desktop welcome account policy projection', () => {
             : { EXAMPLE_API_KEY: { configured: true, writable: true } }
         return Response.json({ type: 'server-response', rpcId, result: { ok: true, value } })
       }
-      const backend = await connectDesktopWelcome('http://127.0.0.1:19387/?token=fixture', send)
+      const backend = await connectDesktopWelcome('http://127.0.0.1:19387/?token=fixture', 'dsh_desktop=fixture', send)
       const snapshot: AccountView = {
         status: 'signed-out', attempt: null,
         links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' },

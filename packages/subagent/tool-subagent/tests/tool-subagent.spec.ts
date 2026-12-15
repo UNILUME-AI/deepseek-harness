@@ -927,7 +927,7 @@ describe('dsh-tool-subagent local activation', () => {
     expect(text(named)).toBe('started subagent reviewer')
     const childId = ctx.sessionProjections.getProjections(parent.session).values.subagentCatalog?.find(entry => entry.mode === 'continuable' && entry.name === 'reviewer')?.id
     expect(childId).toBeDefined()
-    expect(ctx.tools.get('subagent')?.output.presentationMeta?.({}, { kind: 'activation', name: 'reviewer' }))
+    expect(ctx.tools.get('subagent')?.output.presentationMeta?.({}, { kind: 'activation', name: 'reviewer' }, {} as never))
       .toEqual({ kind: 'activation', name: 'reviewer' })
     const duplicate = await callSubagent(ctx, { description: 'review again', prompt: 'review it', name: 'reviewer' }, { agent: parent })
     expect(duplicate.isError).toBe(true)

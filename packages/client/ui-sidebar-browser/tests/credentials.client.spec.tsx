@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/re
 import type { BrowserCredentials, CredentialEntry, CredentialId } from '../src/types.ts'
 import { CredentialControls } from '../src/client/view/CredentialControls.tsx'
 import { zh, en } from '../src/client/locales.ts'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 const id = '00000000-0000-4000-8000-000000000001' as CredentialId
 const entry: CredentialEntry = { id, origin: 'https://shop.example', label: 'Seller', username: 'alice', hasTotp: true }

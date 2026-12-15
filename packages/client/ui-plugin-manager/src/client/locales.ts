@@ -938,6 +938,7 @@ export const ja = {
   'detailInvalid': 'プラグインが無効な詳細ファイルを宣言しています。',
   'detailFailed': '詳細を読み込めませんでした。',
   'detailFootnotes': '脚注',
+  installProblemExcluded: 'このインストールではこのプラグインバンドルが除外されているため、インストールも有効化もできません。',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -1248,6 +1249,7 @@ export const es = {
   detailInvalid: 'El complemento declara un archivo de detalles no válido.',
   detailFailed: 'No se pudieron leer los detalles.',
   detailFootnotes: 'Notas a pie de página',
+  installProblemExcluded: 'Esta instalación excluye este paquete de complementos, por lo que no se puede instalar ni activar.',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -1558,6 +1560,7 @@ export const fr = {
   detailInvalid: 'Le plugin déclare un fichier de détails invalide.',
   detailFailed: 'Impossible de lire les détails.',
   detailFootnotes: 'Notes de bas de page',
+  installProblemExcluded: 'Cette installation exclut ce lot de plugins ; il ne peut être ni installé ni activé.',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -1868,6 +1871,7 @@ export const de = {
   detailInvalid: 'Das Plugin deklariert eine ungültige Detaildatei.',
   detailFailed: 'Die Details konnten nicht gelesen werden.',
   detailFootnotes: 'Fußnoten',
+  installProblemExcluded: 'Diese Installation schließt dieses Plugin-Bundle aus, daher kann es weder installiert noch aktiviert werden.',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -2178,6 +2182,7 @@ export const ru = {
   detailInvalid: 'Плагин объявляет неверный файл сведений.',
   detailFailed: 'Подробности прочитать не удалось.',
   detailFootnotes: 'Сноски',
+  installProblemExcluded: 'Эта установка исключает данный пакет плагинов, поэтому его нельзя установить или включить.',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -2488,4 +2493,5 @@ export const pt = {
   detailInvalid: 'O plugin declara um arquivo de detalhes inválido.',
   detailFailed: 'Não foi possível ler os detalhes.',
   detailFootnotes: 'Notas de rodapé',
+  installProblemExcluded: 'Esta instalação exclui este pacote de plugins, por isso ele não pode ser instalado nem ativado.',
 } satisfies Record<keyof typeof en, string>

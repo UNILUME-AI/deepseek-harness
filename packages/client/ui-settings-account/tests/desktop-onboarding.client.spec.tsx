@@ -406,7 +406,7 @@ function mountWalletOnboarding(balance: 'zero' | 'failed' | 'loading', wallet: b
       status: 'ready', visible: true, error: null, creditFunded: false,
       progress: { version: 1, step, purpose: null, process: null, completion: null, usage: 'compact', developerTools: false },
     })
-    return <DesktopOnboarding state={state} account={account} locale="zh" t={key => zh[key]}
+    return <DesktopOnboarding state={state} account={account} locale="zh" colorScheme="light" reducedMotion={false} t={key => zh[key]}
       complete={async () => true} retry={async () => true} openPlatformPage={openPlatformPage}
       update={async (change) => {
         const saved = await update(change)

@@ -461,10 +461,10 @@ describe('Hero chrome', () => {
 
 describe('Hero title seat', () => {
   it('lets an occupant replace the headline and preview badge', () => {
-    const renderSlot = vi.fn<HeroShellProps['renderSlot']>((key, _props, options) => (
+    const renderSlot = vi.fn<(key: string, owner: object, opts?: { fallback?: ReactNode }) => ReactNode>((key, _props, options) => (
       key === 'conversation.hero.title' ? <span>Welcome</span> : options?.fallback ?? null
     ))
-    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot} />)
+    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} />)
     expect(view.getByText('Welcome')).toBeTruthy()
     expect(view.queryByText('Into the Unknown')).toBeNull()
     expect(view.queryByText('Preview')).toBeNull()

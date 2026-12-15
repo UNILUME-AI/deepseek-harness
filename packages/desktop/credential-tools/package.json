@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-desktop-credential-tools",
   "description": "Desktop-only model tools referencing Electron vault credentials by id, with shell-side approval and filling; no secret ever reaches the Host process",
-  "version": "0.2.1-rc.5",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
@@ -44,6 +44,7 @@
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-system-prompt": "workspace:*",
+    "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*"
   }
 }

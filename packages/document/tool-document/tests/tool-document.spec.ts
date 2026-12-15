@@ -388,7 +388,7 @@ describe('render', () => {
     expect(output.render({}, { ...value, operation: 'convert', format: 'pdf', pageCount: 1, missingFonts: [] })).toEqual([{ type: 'text',
       text: 'Converted /w/book.xlsx to pdf (9 bytes, 1 page): /h/out/book.xlsx\nCopy this temporary file to its destination with the shell now; it may be deleted after a retention period or to free space, and is deleted when this conversation ends.' }])
     expect(output.render({}, { ...value, pageCount: 2 })[0]).toMatchObject({ text: expect.stringContaining('(9 bytes, 2 pages)') as string })
-    expect(output.presentationMeta?.({}, value)).toEqual({ path: '/w/book.xlsx', file: '/h/out/book.xlsx' })
+    expect(output.presentationMeta?.({}, value, {} as never)).toEqual({ path: '/w/book.xlsx', file: '/h/out/book.xlsx' })
   })
 
   it('reserves the full input limit for a source without a known size', async () => {

@@ -597,7 +597,7 @@ function SectionCard(head: PluginCardProps): ReactNode {
   const t = useContext(SectionTranslate)
   /* v8 ignore next -- the page always provides the translator around its sections */
   if (t === null) return null
-  return <li className={`${css.card} ${css.cardLink}`}><CardHead t={t} {...head} description={head.description} /></li>
+  return <li className={`${css.card} ${css.cardLink}`}><CardHead t={t} {...head} description={head.description} end={head.end} /></li>
 }
 
 /** A `plugins.list.section` entry's group in the page's own group chrome. */

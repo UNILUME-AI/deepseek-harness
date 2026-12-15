@@ -83,7 +83,7 @@ function wrapCallbacks(definition: ToolDefinition, convert: (args: unknown) => u
     output: {
       ...output,
       render: (args, value) => output.render(convert(args), value),
-      ...presentationMeta === undefined ? {} : { presentationMeta: (args, value) => presentationMeta(convert(args), value) },
+      ...presentationMeta === undefined ? {} : { presentationMeta: (args, value, exec) => presentationMeta(convert(args), value, exec) },
     },
     ...isConcurrencySafe === undefined ? {} : { isConcurrencySafe: args => isConcurrencySafe(convert(args)) },
     ...presentCall === undefined ? {} : { presentCall: args => presentCall(convert(args)) },

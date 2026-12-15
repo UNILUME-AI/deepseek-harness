@@ -17,6 +17,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 async function usable(policy: { mode: 'read-only'; workspaceRoot: string }): Promise<boolean> {
   const ctx = new Context()
@@ -68,7 +69,7 @@ describe('confined ripgrep read denial', () => {
       await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: root, deniedReadPaths: [file] })
       await ctx.plugin(LocalSubprocessRuntime)
       await ctx.plugin(ToolFsSearch, { sampleOverCapGlobResults: false })
-      const result = await ctx.tools.execute({
+      const result = await executeModelToolFixture(ctx, {
         callId: ToolCallId('confined-grep'), name: 'grep',
         arguments: { pattern: publicMatches ? 'line|fixture-secret' : 'fixture-secret', path: root },
         signal: new AbortController().signal,

@@ -728,8 +728,8 @@ export class PluginManager extends TypertRemoteService {
         if (typeof latest !== 'object' || latest === null) return { status: 'refused', problem: 'unknown', reason: 'pnpm view answered no package', registries }
         const inspection = inspectionOf('registry', latest, asked.registry)
         const named = { ...inspection, name: inspection.name ?? parsed.name }
-        const exclusion = bundleExclusionReason(named.name, excluded)
-        if (exclusion !== undefined) return { status: 'refused', problem: 'excluded', reason: exclusion, registries }
+        const excludedName = bundleExclusionReason(named.name, excluded)
+        if (excludedName !== undefined) return { status: 'refused', problem: 'excluded', reason: excludedName, registries }
         if (!named.bundle) return { status: 'refused', problem: 'not-a-bundle', reason: `${named.name} declares no dsh.bundle`, registries }
         return named
       }

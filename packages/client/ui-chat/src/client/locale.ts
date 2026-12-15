@@ -704,6 +704,17 @@ export const ja = {
   'json.truncated': '… 省略表示、全{total}文字',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'message.failure.forbidden': 'リクエストが拒否されました',
+  'approval.args.separator': '、',
+  'approval.args.pairSeparator': ': ',
+  'approval.args.omittedRows.one': '{count} 行を省略',
+  'approval.args.omittedRows.other': '{count} 行を省略',
+  'approval.args.omittedItems.one': '{count} 件を省略',
+  'approval.args.omittedItems.other': '{count} 件を省略',
+  'approval.args.omittedFields.one': '{count} 個のフィールドを省略',
+  'approval.args.omittedFields.other': '{count} 個のフィールドを省略',
+  'approval.args.omittedColumns.one': '{count} 列を省略',
+  'approval.args.omittedColumns.other': '{count} 列を省略',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -930,6 +941,17 @@ export const es = {
   'json.truncated': '… truncado, caracteres {total} en total',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'message.failure.forbidden': 'Se denegó la solicitud',
+  'approval.args.separator': ', ',
+  'approval.args.pairSeparator': ': ',
+  'approval.args.omittedRows.one': '{count} fila omitida',
+  'approval.args.omittedRows.other': '{count} filas omitidas',
+  'approval.args.omittedItems.one': '{count} elemento omitido',
+  'approval.args.omittedItems.other': '{count} elementos omitidos',
+  'approval.args.omittedFields.one': '{count} campo omitido',
+  'approval.args.omittedFields.other': '{count} campos omitidos',
+  'approval.args.omittedColumns.one': '{count} columna omitida',
+  'approval.args.omittedColumns.other': '{count} columnas omitidas',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -1156,6 +1178,17 @@ export const fr = {
   'json.truncated': '… tronqué, nombre total de caractères {total}',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'message.failure.forbidden': 'La requête a été refusée',
+  'approval.args.separator': ', ',
+  'approval.args.pairSeparator': ' : ',
+  'approval.args.omittedRows.one': '{count} ligne omise',
+  'approval.args.omittedRows.other': '{count} lignes omises',
+  'approval.args.omittedItems.one': '{count} élément omis',
+  'approval.args.omittedItems.other': '{count} éléments omis',
+  'approval.args.omittedFields.one': '{count} champ omis',
+  'approval.args.omittedFields.other': '{count} champs omis',
+  'approval.args.omittedColumns.one': '{count} colonne omise',
+  'approval.args.omittedColumns.other': '{count} colonnes omises',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -1382,6 +1415,17 @@ export const de = {
   'json.truncated': '… gekürzt, {total} Zeichen insgesamt',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'message.failure.forbidden': 'Anfrage wurde abgelehnt',
+  'approval.args.separator': ', ',
+  'approval.args.pairSeparator': ': ',
+  'approval.args.omittedRows.one': '{count} Zeile ausgelassen',
+  'approval.args.omittedRows.other': '{count} Zeilen ausgelassen',
+  'approval.args.omittedItems.one': '{count} Eintrag ausgelassen',
+  'approval.args.omittedItems.other': '{count} Einträge ausgelassen',
+  'approval.args.omittedFields.one': '{count} Feld ausgelassen',
+  'approval.args.omittedFields.other': '{count} Felder ausgelassen',
+  'approval.args.omittedColumns.one': '{count} Spalte ausgelassen',
+  'approval.args.omittedColumns.other': '{count} Spalten ausgelassen',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -1608,6 +1652,17 @@ export const ru = {
   'json.truncated': '… усечено, всего символов {total}',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'message.failure.forbidden': 'Запрос отклонён',
+  'approval.args.separator': ', ',
+  'approval.args.pairSeparator': ': ',
+  'approval.args.omittedRows.one': 'Пропущено строк: {count}',
+  'approval.args.omittedRows.other': 'Пропущено строк: {count}',
+  'approval.args.omittedItems.one': 'Пропущено элементов: {count}',
+  'approval.args.omittedItems.other': 'Пропущено элементов: {count}',
+  'approval.args.omittedFields.one': 'Пропущено полей: {count}',
+  'approval.args.omittedFields.other': 'Пропущено полей: {count}',
+  'approval.args.omittedColumns.one': 'Пропущено столбцов: {count}',
+  'approval.args.omittedColumns.other': 'Пропущено столбцов: {count}',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -1834,4 +1889,15 @@ export const pt = {
   'json.truncated': '… truncado, {total} caracteres no total',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'message.failure.forbidden': 'A solicitação foi negada',
+  'approval.args.separator': ', ',
+  'approval.args.pairSeparator': ': ',
+  'approval.args.omittedRows.one': '{count} linha omitida',
+  'approval.args.omittedRows.other': '{count} linhas omitidas',
+  'approval.args.omittedItems.one': '{count} item omitido',
+  'approval.args.omittedItems.other': '{count} itens omitidos',
+  'approval.args.omittedFields.one': '{count} campo omitido',
+  'approval.args.omittedFields.other': '{count} campos omitidos',
+  'approval.args.omittedColumns.one': '{count} coluna omitida',
+  'approval.args.omittedColumns.other': '{count} colunas omitidas',
 } satisfies Record<keyof typeof en, string>

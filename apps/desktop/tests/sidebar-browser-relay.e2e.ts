@@ -12,6 +12,7 @@ import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import * as Provider from '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp'
 import { loadSidebarProvider } from './sidebar-browser-provider.ts'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 const repository = fileURLToPath(new URL('../../..', import.meta.url))
 const electron: unknown = createRequire(import.meta.url)('electron')
@@ -172,8 +173,8 @@ describe.skipIf(process.platform === 'win32' || electronBinary === undefined)('S
       toolCallTimeoutMs: 15_000,
     }))
     disposal = () => ctx.fiber.dispose()
-    names = ctx.tools.schemas(agent).map(tool => tool.name)
-    call = async (name, args = {}) => ctx.tools.execute({
+    names = ctx.tools.getAll(agent).map(tool => tool.name)
+    call = async (name, args = {}) => executeModelToolFixture(ctx, {
       agent, name: `mcp__sidebar-browser__${name}`, arguments: args, callId: ToolCallId(name), signal: new AbortController().signal,
     })
     origin = ready.origin

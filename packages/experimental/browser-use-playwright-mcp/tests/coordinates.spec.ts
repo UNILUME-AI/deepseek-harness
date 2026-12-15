@@ -10,7 +10,10 @@ import BrowserUse from '@deepseek-ai/dsh-browser-use'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import Sessions, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import Sessions from '@deepseek-ai/dsh-session-store'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import Agents from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
@@ -19,6 +22,7 @@ import Projections from '@deepseek-ai/dsh-session-projection'
 import type { McpToolDecorator } from '@deepseek-ai/dsh-experimental-browser-use-runtime/mcp'
 import { mountSessionMcp } from '@deepseek-ai/dsh-experimental-browser-use-runtime/mcp'
 import { createPointerCoordinatesDecorator } from '../src/pointer-coordinates.ts'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 const fixture = fileURLToPath(new URL('./coordinates-fixture.mjs', import.meta.url))
 const roots: string[] = []
@@ -34,7 +38,7 @@ async function load(decorateTool: McpToolDecorator | undefined) {
   roots.push(root)
   const modules = new Map<string, unknown>([
     ['browserUse', BrowserUse], ['prompt', SystemPrompt], ['tools', Tools], ['llm', Llm],
-    ['sessions', Sessions], ['agents', Agents], ['loop', AgentLoop], ['projections', Projections],
+    ['toolRegistry', NativeToolRegistry], ['sessions', Sessions], ['sessionData', MemorySessionDataService], ['agents', Agents], ['loop', AgentLoop], ['projections', Projections],
     ['browser', {
       inject: ['browserUse', 'agents', 'tools', 'systemPrompt', 'workingDirectory'],
       apply(ctx: Context) {
@@ -75,7 +79,7 @@ async function load(decorateTool: McpToolDecorator | undefined) {
 }
 
 function execute(ctx: Context, agent: Agent, name: string, args: Record<string, unknown>) {
-  return ctx.tools.execute({ agent, name, arguments: args, callId: ToolCallId(name), signal: new AbortController().signal })
+  return executeModelToolFixture(ctx, { agent, name, arguments: args, callId: ToolCallId(name), signal: new AbortController().signal })
 }
 
 async function calls(root: string): Promise<{ name: string; arguments: Record<string, unknown> }[]> {
@@ -92,7 +96,7 @@ const EVALUATE = 'mcp__pointer-fixture__browser_evaluate'
 
 it('converts normalized 0-1000 (x, y) coordinates to viewport pixels before forwarding', async () => {
   const { ctx, root, agent } = await load(createPointerCoordinatesDecorator('normalized-1000-xy'))
-  const schemas = ctx.tools.schemas(agent)
+  const schemas = ctx.tools.getAll(agent)
   const click = schemas.find(tool => tool.name === CLICK)!
   expect(click.description).toBe('Click mouse button at a given position\n\nCoordinates are values from 0 to 1000 against the current viewport (the default viewport screenshot, not a full-page or element screenshot), given in (x, y) order: x runs left to right, y runs top to bottom.')
   expect(click.parameters).toMatchObject({
@@ -142,7 +146,7 @@ it('converts normalized 0-1000 (x, y) coordinates to viewport pixels before forw
 
 it('keeps tool definitions and arguments verbatim in pixel space', async () => {
   const { ctx, root, agent } = await load(createPointerCoordinatesDecorator('pixel'))
-  const click = ctx.tools.schemas(agent).find(tool => tool.name === CLICK)!
+  const click = ctx.tools.getAll(agent).find(tool => tool.name === CLICK)!
   expect(click.description).toBe('Click mouse button at a given position')
   expect(click.parameters).toEqual({
     type: 'object',

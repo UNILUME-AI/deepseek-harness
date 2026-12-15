@@ -1053,8 +1053,8 @@ describe('image result presentation', () => {
   const EXEC: ToolExecution = {
     signal: new AbortController().signal,
     token: Symbol('read-image-meta') as ToolExecution['token'],
-    callId: ToolCallId('read-image-meta'),
-    rootCallId: ToolCallId('read-image-meta'),
+    callId: brandString<ToolCallId>('read-image-meta'),
+    rootCallId: brandString<ToolCallId>('read-image-meta'),
     name: 'read_image',
     arguments: {},
   }

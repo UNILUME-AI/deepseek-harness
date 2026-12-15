@@ -56,7 +56,7 @@ it('selects one configured provider per call and exposes only task inputs', asyn
     expect(result.content).toEqual([{ type: 'text', text: `started subagent ${expected}` }])
     if (!result.isError) {
       expect(result.value).toEqual({ kind: 'activation', name: expected })
-      expect(ctx.tools.get('subagent_oar')?.output.presentationMeta?.({}, result.value))
+      expect(ctx.tools.get('subagent_oar')?.output.presentationMeta?.({}, result.value, {} as never))
         .toEqual({ kind: 'activation', name: expected })
     }
   }

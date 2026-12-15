@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Clearing one site partition must restore every tab whose guest it closed, and only those. */
 import { afterEach, expect, it, vi } from 'vitest'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
+import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { DesktopBrowserBridge, DesktopBrowserLeaseId } from '../src/types.ts'
 import { createBrowserControllers, type BrowserInjected } from '../src/client/browser/BrowserController.ts'
 import { createBrowserStore } from '../src/client/browser/store.ts'

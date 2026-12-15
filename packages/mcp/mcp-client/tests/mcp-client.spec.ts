@@ -21,6 +21,7 @@ import { McpStatusCell } from '@deepseek-ai/dsh-mcp-client/src/status.ts'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv'
 import { createTransport } from '@deepseek-ai/dsh-mcp-client/src/transport.ts'
 import { Config } from '@deepseek-ai/dsh-mcp-client'
+import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 const testToolSignal = new AbortController().signal
 
@@ -391,7 +392,7 @@ describe('syncTools', () => {
     await syncTools(client as never, ctx, { ...defaultOpts, decorateTool }, new Map())
     expect(ctx.tools.get('mcp__srv__echo')?.description).toBe('Decorated: Say hello')
 
-    const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('c1'), name: 'mcp__srv__echo', arguments: { name: 'dsh' } })
+    const result = await executeModelToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('c1'), name: 'mcp__srv__echo', arguments: { name: 'dsh' } })
     expect(result.isError).toBe(false)
     expect(result.content).toEqual([{ type: 'text', text: 'adapted' }])
     expect(client.callTool).toHaveBeenCalledTimes(2)
@@ -412,7 +413,7 @@ describe('syncTools', () => {
     await syncTools(client as never, ctx, { ...defaultOpts, decorateTool: tool => tool.rawName === 'read' ? tool : undefined }, previous)
     expect(ctx.tools.get('mcp__srv__read')).toBeDefined()
     expect(ctx.tools.get('mcp__srv__write')).toBeUndefined()
-    const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('c1'), name: 'mcp__srv__write', arguments: {} })
+    const result = await executeModelToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('c1'), name: 'mcp__srv__write', arguments: {} })
     expect(result.isError).toBe(true)
     expect(client.callTool).not.toHaveBeenCalled()
   })
@@ -426,7 +427,7 @@ describe('syncTools', () => {
 
     await syncTools(client as never, ctx, { ...defaultOpts, decorateTool }, new Map())
     expect(ctx.tools.get('mcp__srv__echo')?.description).toBe('Say hello')
-    const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('c1'), name: 'mcp__srv__echo', arguments: { name: 'dsh' } })
+    const result = await executeModelToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('c1'), name: 'mcp__srv__echo', arguments: { name: 'dsh' } })
     expect(result.isError).toBe(false)
     expect(client.callTool).toHaveBeenCalledTimes(1)
     expect(client.callTool).toHaveBeenCalledWith({ name: 'echo', arguments: { name: 'dsh' } }, expect.anything())
