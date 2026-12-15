@@ -226,6 +226,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-tool-present` | yes | Explicit workspace file delivery declarations for the DeepSeek Harness |
 | `@deepseek-ai/dsh-workspace-changes` | yes | Per-turn workspace file changes recorded from git working-tree snapshots and whole-file captures, with per-file comparisons, for the DeepSeek Harness |
 
+## desktop
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-desktop-credential-tools` | no | Desktop-only model tools referencing Electron vault credentials by id, with shell-side approval and filling; no secret ever reaches the Host process |
+
 ## document
 
 | Package | Config | Description |

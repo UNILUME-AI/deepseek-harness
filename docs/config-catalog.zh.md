@@ -1098,7 +1098,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-credentials-keychain`
 
 - `refs`: [`LocalConfig`](#deepseek-aidsh-credentials-local)
-- `source`: [`packages/credentials/credentials-keychain/src/index.ts:49`](../packages/credentials/credentials-keychain/src/index.ts)
+- `source`: [`packages/credentials/credentials-keychain/src/index.ts`](../packages/credentials/credentials-keychain/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: the `dsh-credentials-local` file location and hot-reload fields, unchanged. */
@@ -1603,12 +1603,64 @@ export type Config = BrowserMcpConfig
 ## `@deepseek-ai/dsh-experimental-browser-use-playwright-mcp`
 
 - `inject`: `browserUse` · `agents` · `tools` · `systemPrompt` · `workingDirectory`
-- `refs`: `BrowserMcpConfig` (`@deepseek-ai/dsh-experimental-browser-use-runtime/mcp`)
+- `refs`: `BrowserMcpConfig` (`@deepseek-ai/dsh-experimental-browser-use-runtime/mcp`) · [`CredentialRef`](subsystems/credentials.zh.md)
 - `source`: [`packages/experimental/browser-use-playwright-mcp/src/index.ts`](../packages/experimental/browser-use-playwright-mcp/src/index.ts)
 
 ```ts config-catalog
-/** Fixed Chromium launch or existing-browser attachment settings. */
-export type Config = BrowserMcpConfig
+/** Playwright browser selection, provider name, optional coordinate-tool capability, and the model's pointer coordinate space. */
+export type Config = (BrowserMcpConfig | ExtensionConfig | SidebarConfig) & {
+  /** Browser-use registration name and MCP tool namespace; distinct names let several providers coexist. Defaults to `playwright-mcp`. */
+  name?: string
+  /** Extra upstream tool groups; `vision` adds coordinate-based mouse tools. Defaults to none. */
+  capabilities?: 'vision'[]
+  /**
+   * Coordinate space the configured model emits for pointer tools. Non-pixel
+   * spaces rewrite the pointer tool definitions and convert model arguments to
+   * viewport CSS pixels before forwarding; they require `capabilities: [vision]`. Defaults to `pixel`.
+   */
+  pointerCoordinates?: PointerCoordinateSpace
+}
+
+/** Extension connection to an externally owned Chrome or Edge browser. */
+export interface ExtensionConfig {
+  /** Exclusively connect one live Session through Playwright Extension. */
+  mode: 'extension'
+  /** Installed browser channel containing the extension; defaults to Chrome. */
+  browser: 'chrome' | 'msedge'
+  /** Credential reference resolved for each Session startup; omission requires manual approval. */
+  extensionTokenEnv?: CredentialRef
+  /** Per-call timeout override in milliseconds; omission uses the MCP client default. */
+  toolCallTimeoutMs?: number
+}
+
+/**
+ * Connection to the desktop shell's Sidebar browser tab through a shell-owned stand-in for the
+ * extension browser executable. The upstream server launches `executablePath` with the extension
+ * connection page URL; the stand-in hands that URL to the shell over `socketPath`.
+ */
+export interface SidebarConfig {
+  /** Exclusively connect one live Session to the tab the desktop shell exposes. */
+  mode: 'sidebar'
+  /** Stand-in executable shipped with the desktop shell. */
+  executablePath: string
+  /** Shell-owned Unix socket that receives the connection page URL. */
+  socketPath: string
+  /** Per-launch shell authentication token, passed only through the child environment. */
+  socketToken: string
+  /** Milliseconds the stand-in waits for the shell to accept a connection before failing the browser call. */
+  connectTimeoutMs: number
+  /** Per-call timeout override in milliseconds; omission uses the MCP client default. */
+  toolCallTimeoutMs?: number
+}
+
+/**
+ * Coordinate space the configured model uses for pointer tools.
+ * - `pixel`: upstream convention, viewport-relative CSS pixels; definitions
+ *   and arguments pass through verbatim.
+ * - `normalized-1000-xy`: values 0-1000 against the current viewport for the
+ *   named `x` and `y` arguments (Doubao Seed, Qwen3.x; Gemini not yet measured).
+ */
+export type PointerCoordinateSpace = 'pixel' | 'normalized-1000-xy'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-experimental-browser-use-playwright-mcp -->
 
@@ -3473,6 +3525,7 @@ export interface LspLocalServerConfig {
 ## `@deepseek-ai/dsh-mcp-client`
 
 - `inject`: `tools`
+- `refs`: [`ToolExecution`](subsystems/tools.zh.md)
 - `source`: [`packages/mcp/mcp-client/src/index.ts`](../packages/mcp/mcp-client/src/index.ts)
 
 ```ts config-catalog
@@ -3515,6 +3568,21 @@ export interface StdioConfig {
   toolLoading: 'eager' | 'on-demand'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
+  /**
+   * Optional registration-time adaptation for every discovered tool, used by
+   * programmatic provider runtimes to rewrite model-facing definitions and
+   * forwarded arguments. Intended for programmatic callers only; a
+   * non-function value rejects plugin activation.
+   */
+  decorateTool?: McpToolDecorator
+  /**
+   * Programmatic hook run before each tool request, including decorator sibling calls.
+   * Throws reject the invocation without sending a request; non-function values reject activation.
+   * @param execution - exact ToolRuntime invocation requesting the call.
+   * @param rawName - upstream tool name sent to the server.
+   * @returns request `params._meta`, or undefined to omit it.
+   */
+  callMeta?: (execution: ToolExecution, rawName: string) => Record<string, unknown> | undefined
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -3551,6 +3619,21 @@ export interface StreamableHttpConfig {
   toolLoading: 'eager' | 'on-demand'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
+  /**
+   * Optional registration-time adaptation for every discovered tool, used by
+   * programmatic provider runtimes to rewrite model-facing definitions and
+   * forwarded arguments. Intended for programmatic callers only; a
+   * non-function value rejects plugin activation.
+   */
+  decorateTool?: McpToolDecorator
+  /**
+   * Programmatic hook run before each tool request, including decorator sibling calls.
+   * Throws reject the invocation without sending a request; non-function values reject activation.
+   * @param execution - exact ToolRuntime invocation requesting the call.
+   * @param rawName - upstream tool name sent to the server.
+   * @returns request `params._meta`, or undefined to omit it.
+   */
+  callMeta?: (execution: ToolExecution, rawName: string) => Record<string, unknown> | undefined
 }
 
 /** Automatic reconnect policy for one MCP server connection. */
@@ -3565,6 +3648,17 @@ export interface ReconnectConfig {
   maxAttempts?: number
 }
 
+/**
+ * Registration-time adaptation for one discovered upstream tool, applied by
+ * {@link syncTools} at every synchronization. The adapter may rewrite the
+ * model-facing description and input schema and wrap the forwarded call — for
+ * example to convert a model's normalized pointer coordinates to the upstream
+ * pixel convention before calling. It must preserve `name` and `rawName`
+ * identity and return the complete replacement options, or return undefined
+ * to omit the tool from registration. Without a configured decorator, the upstream tool registers verbatim.
+ */
+export type McpToolDecorator = (tool: McpToolDefinitionOptions, callSibling: McpSiblingCall) => McpToolDefinitionOptions | undefined
+
 /** One server's credential identity and authorization budgets. */
 export interface McpOAuthConfig {
   /** Stable `mcp-client/<id>` credential-record address, unique per managed entry. */
@@ -3578,6 +3672,42 @@ export interface McpOAuthConfig {
   /** Deadline through the browser callback and token exchange, in milliseconds (default 600000). */
   authorizationTimeoutMs: number
 }
+
+/** One upstream MCP tool and the callback that obtains its raw protocol result. */
+export interface McpToolDefinitionOptions {
+  /** ToolRuntime name presented to the model. */
+  name: string
+  /** Upstream name used in result diagnostics. */
+  rawName: string
+  /** Upstream model-facing description. */
+  description: string
+  /** Upstream JSON input schema. */
+  inputSchema: Record<string, unknown>
+  /** Advertised structured output schema, when present. */
+  outputSchema?: unknown
+  /** Whether the upstream tool requires the unsupported task execution extension. */
+  taskRequired?: boolean
+  /**
+   * Obtain one raw MCP result from the provider.
+   * @param args - model arguments admitted by the ToolRuntime.
+   * @param execution - exact ToolRuntime invocation, including its Agent and cancellation.
+   * @returns the external result object, validated before content projection.
+   */
+  call(args: Record<string, unknown>, execution: ToolExecution): Promise<unknown>
+}
+
+/**
+ * Invoke another tool on the same MCP connection while one tool executes.
+ * The sibling call bypasses ToolRuntime guards, approval, and the Session log,
+ * so decorators must restrict it to read-only helper calls. The sibling result
+ * is the unvalidated external MCP result; the caller owns interpretation and
+ * error handling.
+ * @param rawName - upstream tool name as listed by the server.
+ * @param args - arguments sent verbatim to the sibling tool.
+ * @param execution - the exact invocation requesting the sibling call.
+ * @returns the raw MCP result of the sibling call.
+ */
+export type McpSiblingCall = (rawName: string, args: Record<string, unknown>, execution: ToolExecution) => Promise<unknown>
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-mcp-client -->
 
@@ -4190,13 +4320,14 @@ export interface Config {
 /** Plugin config. All optional — `static Config` supplies the defaults. */
 export interface Config {
   /**
-   * Override the runner argv; bwrap-compatible profile arguments are appended. A
-   * non-empty override asserts full enforcement and skips built-in selection and
-   * probing. A runner that starts but refuses its profile must be identifiable by
-   * {@link runnerFailureSignatures}. Consumers classify a spawn rejection only after
-   * confirming the workdir is usable. `ENOENT` or `EACCES` identifies the runner when
-   * `error.path` equals argv[0] and `error.syscall` is `spawn` or `spawn <runner>`, or
-   * when `error.path` is absent and `error.syscall` is exactly `spawn <runner>`.
+   * Override the runner argv; bwrap-compatible profile arguments are appended.
+   * A non-empty override skips built-in selection and probing, asserting full
+   * write enforcement. A runner that starts but refuses its profile must be
+   * identifiable by {@link runnerFailureSignatures}. Consumers classify a
+   * spawn rejection only after confirming the workdir is usable. `ENOENT` or
+   * `EACCES` identifies the runner when `error.path` equals argv[0] and
+   * `error.syscall` is `spawn` or `spawn <runner>`, or when `error.path` is
+   * absent and `error.syscall` is exactly `spawn <runner>`.
    */
   runnerCommand?: string[]
   /**
@@ -4248,6 +4379,8 @@ export interface Config {
    * `read-only`. Windows process confinement ignores them; harness file tools honor them.
    */
   additionalWritableRoots?: string[]
+  /** Additional absolute host filenames denied in confined modes; directories fail at load, absent files are accepted. */
+  deniedReadPaths?: string[]
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-sandbox-policy -->
@@ -6715,6 +6848,7 @@ export interface Config {
 | `@deepseek-ai/dsh-deepseek-auth` | — | [`packages/account/deepseek-auth/src/index.ts`](../packages/account/deepseek-auth/src/index.ts) |
 | `@deepseek-ai/dsh-deepseek-llm-api-extensions` | — | [`packages/llm/deepseek-llm-api-extensions/src/index.ts`](../packages/llm/deepseek-llm-api-extensions/src/index.ts) |
 | `@deepseek-ai/dsh-deliverable-file-references` | `systemPrompt` | [`packages/deliverables/deliverable-file-references/src/index.ts`](../packages/deliverables/deliverable-file-references/src/index.ts) |
+| `@deepseek-ai/dsh-desktop-credential-tools` | `tools` | [`packages/desktop/credential-tools/src/index.ts`](../packages/desktop/credential-tools/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-client-ui-stats` | — | [`packages/experimental/client-ui-stats/src/index.ts`](../packages/experimental/client-ui-stats/src/index.ts) |
