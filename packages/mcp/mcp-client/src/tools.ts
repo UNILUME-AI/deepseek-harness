@@ -309,7 +309,7 @@ export async function syncTools(
     const decorate = opts.decorateTool
     const decorated = decorate === undefined
       ? options
-      : decorate(options, (rawName, args, execution) => client.callTool(
+      : decorate(options, async (rawName, args, execution) => client.callTool(
         createCallParams(opts, rawName, args, execution),
         { signal: AbortSignal.any([execution.signal, opts.signal]), timeout: opts.toolCallTimeoutMs },
       ))
