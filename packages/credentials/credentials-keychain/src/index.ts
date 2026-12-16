@@ -48,6 +48,9 @@ import type {
 import { LocalCredentialProvider, parseCredentialsDocument } from '@deepseek-ai/dsh-credentials-local'
 import type { Config as LocalConfig } from '@deepseek-ai/dsh-credentials-local'
 
+// A packed worker's file system has no native realpath.
+const realpath = (path: string): string => typeof Reflect.get(realpathSync, 'native') === 'function' ? realpathSync.native(path) : realpathSync(path)
+
 /** Plugin config: the `dsh-credentials-local` file location and hot-reload fields, unchanged. */
 export interface Config extends LocalConfig {}
 
@@ -72,7 +75,7 @@ export function keychainService(
   const canonical = (path: string) => {
     let real = resolve(path)
     try {
-      real = realpathSync.native(real)
+      real = realpath(real)
     } catch {
       // A home that does not exist yet keeps its resolved spelling.
     }

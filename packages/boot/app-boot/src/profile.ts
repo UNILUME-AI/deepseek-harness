@@ -367,7 +367,8 @@ interface LocalPacksLocation {
  * project, and has no local packs otherwise.
  */
 function locateLocalPacks(installAnchor: string): LocalPacksLocation | undefined {
-  const anchorDir = realModuleDirectory(dirname(installAnchor))
+  // Only locates directories, so the JavaScript realpath that every carrier has is enough.
+  const anchorDir = realpathSync(dirname(installAnchor))
   const segments = anchorDir.split(sep)
   const modulesIndex = segments.lastIndexOf('node_modules')
   if (modulesIndex !== -1) {

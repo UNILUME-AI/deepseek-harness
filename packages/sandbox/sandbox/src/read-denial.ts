@@ -6,6 +6,9 @@ import type { BigIntStats } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { SandboxExecutionPolicy } from './index.ts'
 
+// A packed worker's file system has no native realpath.
+const realpath = (path: string): string => typeof Reflect.get(realpathSync, 'native') === 'function' ? realpathSync.native(path) : realpathSync(path)
+
 /** Local credential providers publish filenames through their existing Cordis service slot. */
 interface CredentialFiles {
   readonly agentDeniedReadPaths: readonly string[]
@@ -14,7 +17,7 @@ interface CredentialFiles {
 /** Resolve missing leaves through their existing ancestors; permission and I/O errors fail closed. */
 function canonicalFile(path: string): string {
   try {
-    return realpathSync.native(path)
+    return realpath(path)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT' && (error as NodeJS.ErrnoException).code !== 'ENOTDIR') throw error
     const parent = dirname(path)
