@@ -80,22 +80,10 @@ describe('permission admission during activation', () => {
     expect(ctx.agents.get(id)).toBeUndefined()
     expect(ctx.sessions.get(id)).toBeUndefined()
 
-    if (kind === 'auto') {
-      await expect(ctx.agents.create(options)).rejects.toThrow(/cannot restore preset "auto"/)
-      expect(published).not.toHaveBeenCalled()
-      expect(ctx.agents.get(id)).toBeUndefined()
-      expect(ctx.sessions.get(id)).toBeUndefined()
-      const admit = vi.fn()
-      ctx.permissionPresets.registerAuto(admit)
-      const { agent } = await ctx.agents.create(options)
-      expect(admit).toHaveBeenCalledTimes(1)
-      expect(ctx.permissionPresets.current(agent.session)).toBe(AUTO_PRESET)
-      expect(ctx.approval.overrideOf(agent.session)).toBe('never')
-    } else {
-      const { agent } = await ctx.agents.create(options)
-      expect(ctx.permissionPresets.current(agent.session)).toBe('workspace-write')
-      expect(ctx.approval.overrideOf(agent.session)).toBe('ask')
-    }
+    // Without its integration an Auto session restores as workspace-write with ask approval.
+    const { agent } = await ctx.agents.create(options)
+    expect(ctx.permissionPresets.current(agent.session)).toBe('workspace-write')
+    expect(ctx.approval.overrideOf(agent.session)).toBe('ask')
     expect(published).toHaveBeenCalledTimes(1)
   })
 })
