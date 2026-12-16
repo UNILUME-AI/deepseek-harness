@@ -54,7 +54,7 @@ export function desktopLatestInstallerFilename(target) {
  * @returns {string} Fixed production download URL.
  */
 export function desktopWebsiteInstallerUrl(target) {
-  return `${UPDATE_ENVIRONMENTS.production.fixedOrigin}/desktop/${desktopLatestInstallerFilename(target)}`
+  return `${UPDATE_ENVIRONMENTS.production.defaultOrigin}/desktop/${desktopLatestInstallerFilename(target)}`
 }
 
 /**

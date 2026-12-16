@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { resolveDesktopBrand } from '../scripts/desktop-brand.mjs'
 import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
-import { brandDesktopMessages, en, zh } from '../src/locale.ts'
+import { brandDesktopMessages, de, en, es, fr, ja, pt, ru, zh } from '../src/locale.ts'
 
 const resource = (name: string): string => fileURLToPath(new URL(`../resources/${name}`, import.meta.url))
 const unsignedEnvironment = (platform: 'darwin' | 'win32', brandDirectory?: string): NodeJS.ProcessEnv => ({
@@ -47,7 +47,7 @@ describe('desktop brand directory', () => {
       windowsTrayIcon: resource('tray-windows.ico'),
       welcomeBrand: undefined,
     })
-    expect(brandDesktopMessages(brand)).toEqual({ en, zh })
+    expect(brandDesktopMessages(brand)).toEqual({ en, zh, ja, es, fr, de, ru, pt })
     expect(en.aboutMenu).toBe('About DeepSeek Harness')
     expect(zh.quitApplication).toBe('退出 DeepSeek Harness')
 
