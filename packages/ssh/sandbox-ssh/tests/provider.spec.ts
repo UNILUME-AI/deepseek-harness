@@ -42,7 +42,7 @@ describe('SSH sandbox provider', () => {
       expect(policySchema.parse((params as { policy: SandboxPolicy }).policy)).toEqual({ ...policy, mode })
       return completeFacts
     })
-    expect(await state.ctx.sandbox.confine(argv, localPolicy)).toEqual(completeFacts)
+    expect(await state.ctx.sandbox.confine(argv, localPolicy)).toEqual(confinedFacts)
     expect(state.dispatch).toHaveBeenCalledWith('sandbox', { argv, policy: { ...policy, mode } }, undefined)
     expect(localPolicy.deniedReadPaths).toEqual(['/host/secret.yaml'])
   })

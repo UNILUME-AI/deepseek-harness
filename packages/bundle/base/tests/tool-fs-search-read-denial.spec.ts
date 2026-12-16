@@ -8,6 +8,7 @@ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
 import { linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -40,10 +41,11 @@ async function setup(mode: 'read-only' | 'workspace-write' | 'danger-full-access
   ctx.provide('spillStore', {
     saveText: async (request: { content: string }) => { spilled.push(request.content); throw new Error('fixture spill unavailable') },
   })
+  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: root, deniedReadPaths: [extra] })
   await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(ToolFsSearch, { sampleOverCapGlobResults: false, grepMaxMatches: 1 })

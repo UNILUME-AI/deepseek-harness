@@ -813,7 +813,7 @@ describe('raw output acquisition', () => {
 })
 
 describe('partial results on per-file errors', () => {
-  it('unconfined exit 2 with streamed matches fails the grep search', async () => {
+  it('unconfined exit 2 with streamed matches returns a partial grep result', async () => {
     const { ctx, subprocess } = await setup()
     const begin = JSON.stringify({ type: 'begin', data: { path: { text: w('a.ts') } } })
     subprocess.handler = () => runResult(`${begin}\n${matchLine(w('a.ts'), 1, 'x')}\n`, {
@@ -821,19 +821,19 @@ describe('partial results on per-file errors', () => {
       stderr: { text: 'rg: Secret.yaml: Permission denied (os error 13)' },
     })
     const result = await call(ctx, 'grep', { pattern: 'x' })
-    expect(result.isError).toBe(true)
-    expect(result.error).toMatchObject({ info: { code: 'SEARCH_FAILED' } })
+    expect(result.isError).toBe(false)
+    expect(text(result)).toContain(PARTIAL_NOTE)
   })
 
-  it('exit 2 with streamed paths fails the glob search', async () => {
+  it('exit 2 with streamed paths returns a partial glob result', async () => {
     const { ctx, subprocess } = await setup()
     subprocess.handler = () => runResult('a.ts\n', {
       exitCode: 2,
       stderr: { text: 'rg: Secret.yaml: Permission denied (os error 13)' },
     })
     const result = await call(ctx, 'glob', { pattern: '*' })
-    expect(result.isError).toBe(true)
-    expect(result.error).toMatchObject({ info: { code: 'SEARCH_FAILED' } })
+    expect(result.isError).toBe(false)
+    expect(text(result)).toContain(PARTIAL_NOTE)
   })
 
   it('exit 2 with empty stdout keeps the failure classification', async () => {
@@ -931,7 +931,7 @@ describe('sandbox confinement of the ripgrep spawn', () => {
     else expect(text(result)).toBe('No matches found')
   })
 
-  it('keeps matches only for complete permission-only errors', async () => {
+  it('keeps matches for permission-only errors and marks other exit 2 results partial', async () => {
     const { ctx, subprocess } = await setup()
     provideSandbox(ctx)
     providePolicy(ctx, 'workspace-write')
@@ -941,9 +941,9 @@ describe('sandbox confinement of the ripgrep spawn', () => {
     expect(result.isError).toBe(false)
     expect(text(result)).toContain('Line 1: x')
     subprocess.handler = () => runResult(stdout, { exitCode: 2, stderr: { text: 'rg: Secret.yaml: Permission denied (os error 13)', lossy: true } })
-    expect((await call(ctx, 'grep', { pattern: 'x' })).error).toMatchObject({ info: { code: 'SEARCH_FAILED' } })
+    expect(text(await call(ctx, 'grep', { pattern: 'x' }))).toContain(PARTIAL_NOTE)
     subprocess.handler = () => runResult(stdout, { exitCode: 2, stderr: { text: 'rg: missing: No such file (os error 2)' } })
-    expect((await call(ctx, 'grep', { pattern: 'x' })).error).toMatchObject({ info: { code: 'SEARCH_FAILED' } })
+    expect(text(await call(ctx, 'grep', { pattern: 'x' }))).toContain(PARTIAL_NOTE)
   })
 
   it.each([
