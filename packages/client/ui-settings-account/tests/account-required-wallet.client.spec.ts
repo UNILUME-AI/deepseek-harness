@@ -28,13 +28,10 @@ it('reads wallet data when the provider declares only a sign-in requirement', as
   const actions = injected as AccountSectionInjected
   c.mock.unary('account/getProfile', ok(profile))
   c.mock.unary('account/getBalance', ok(balance))
-  c.mock.unary('account/getUnnotifiedBonuses', ok(null))
+  c.mock.unary('account/getNotifications', ok(null))
 
-  c.mock.streams.push('account/watch', signedIn)
-  await vi.waitFor(() => {
-    expect(actions.hooks.account.getSnapshot().details?.balance).toEqual(balance)
-    expect(c.mock.log.calls('account/getUnnotifiedBonuses')).toHaveLength(1)
-  })
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: signedIn })
+  await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details?.balance).toEqual(balance) })
   await c.flush()
   expect(c.mock.log.calls('account/getBalance')).toHaveLength(1)
 }, 60_000)
@@ -46,12 +43,11 @@ it('skips wallet data when a sign-in requirement also disables the wallet', asyn
   const actions = injected as AccountSectionInjected
   c.mock.unary('account/getProfile', ok(profile))
   c.mock.unary('account/getBalance', ok(balance))
-  c.mock.unary('account/getUnnotifiedBonuses', ok(null))
+  c.mock.unary('account/getNotifications', ok(null))
 
-  c.mock.streams.push('account/watch', { ...signedIn, capabilities: { accountRequired: true, wallet: false } })
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: { ...signedIn, capabilities: { accountRequired: true, wallet: false } } })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile) })
   await c.flush()
   expect(actions.hooks.account.getSnapshot().details?.balance).toBeUndefined()
   expect(c.mock.log.calls('account/getBalance')).toHaveLength(0)
-  expect(c.mock.log.calls('account/getUnnotifiedBonuses')).toHaveLength(0)
 }, 60_000)

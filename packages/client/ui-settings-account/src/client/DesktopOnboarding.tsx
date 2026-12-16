@@ -123,7 +123,7 @@ export function DesktopOnboarding({
     const balance = account.details?.balance
     if (balance?.status === 'ready' && !hasOnboardingCredit(balance)) setDialog('credit')
     else go('purpose')
-  }, [account.details?.balance, go, walletSupported])
+  }, [account.details, go, walletSupported])
   const purposeNext = useCallback((): void => {
     if (progress.purpose === 'office') void complete('completed')
     else go('process')

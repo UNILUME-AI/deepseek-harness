@@ -28,7 +28,7 @@ it('reads profiles without balance requests when the provider has no wallet', as
   const actions = injected as AccountSectionInjected
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.remote.account.getBalance.mockResolvedValue(ok(balance))
-  c.mock.streams.push('account/watch', { ...signedIn, capabilities: { wallet: false } })
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: { ...signedIn, capabilities: { wallet: false } } })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile) })
   await c.flush()
   expect(c.mock.remote.account.getBalance).not.toHaveBeenCalled()
@@ -46,7 +46,7 @@ it('keeps balance requests enabled when capabilities are absent', async ({ start
   const actions = injected as AccountSectionInjected
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.remote.account.getBalance.mockResolvedValue(ok(balance))
-  c.mock.streams.push('account/watch', signedIn)
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: signedIn })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details?.balance).toEqual(balance) })
   await c.flush()
   expect(c.mock.remote.account.getBalance).toHaveBeenCalledOnce()
@@ -65,12 +65,12 @@ it('clears wallet state when support is removed and resumes wallet reads when su
   const disabled: AccountView = { ...signedIn, capabilities: { wallet: false } }
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.remote.account.getBalance.mockResolvedValue(ok(balance))
-  c.mock.streams.push('account/watch', enabled)
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: enabled })
   await vi.waitFor(() => {
     expect(actions.hooks.account.getSnapshot().details?.balance).toEqual(balance)
   })
 
-  c.mock.streams.push('account/watch', disabled)
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: disabled })
   await vi.waitFor(() => {
     expect(actions.hooks.account.getSnapshot().view).toEqual(disabled)
     expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile)
@@ -80,7 +80,7 @@ it('clears wallet state when support is removed and resumes wallet reads when su
   expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile)
   expect(c.mock.remote.account.getBalance).toHaveBeenCalledOnce()
 
-  c.mock.streams.push('account/watch', enabled)
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: enabled })
   await vi.waitFor(() => {
     expect(actions.hooks.account.getSnapshot().view).toEqual(enabled)
     expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile)
@@ -97,7 +97,7 @@ it('drops pending wallet results after wallet support is removed', async ({ star
   const disabled: AccountView = { ...signedIn, capabilities: { wallet: false } }
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.remote.account.getBalance.mockResolvedValue(ok(balance))
-  c.mock.streams.push('account/watch', signedIn)
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: signedIn })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details?.balance).toEqual(balance) })
   await c.flush()
 
@@ -108,7 +108,7 @@ it('drops pending wallet results after wallet support is removed', async ({ star
     await vi.waitFor(() => {
       expect(c.mock.remote.account.getBalance).toHaveBeenCalledTimes(2)
     })
-    c.mock.streams.push('account/watch', disabled)
+    c.mock.streams.push('account/watch', { type: 'snapshot', state: disabled })
     await vi.waitFor(() => {
       expect(actions.hooks.account.getSnapshot().view).toEqual(disabled)
       expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile)
