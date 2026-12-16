@@ -2,6 +2,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import { LocalSandboxProvider } from '@deepseek-ai/dsh-sandbox-local'
 import { SshFileSystem } from '@deepseek-ai/dsh-fs-ssh'
 import { SshSandboxProvider } from '@deepseek-ai/dsh-sandbox-ssh'
@@ -18,6 +19,7 @@ describe.skipIf(process.platform === 'win32')('SSH policies with host-only read 
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
     ctx.provide('ssh', helper.connection)
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, {
       mode: 'workspace-write', workspaceRoot: helper.root, deniedReadPaths: [join(helper.root, 'host-secret.yaml')],

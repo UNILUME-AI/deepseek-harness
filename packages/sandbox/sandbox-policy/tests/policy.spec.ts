@@ -436,6 +436,7 @@ describe('additional host read exclusions', () => {
     writeFileSync(file, 'fixture secret')
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     const paths = [file, join(root, 'absent.yaml')]
     await ctx.plugin(SandboxPolicyService, { deniedReadPaths: paths })
@@ -451,6 +452,7 @@ describe('additional host read exclusions', () => {
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await expect(ctx.plugin(SandboxPolicyService, { deniedReadPaths: [root] }))
       .rejects.toThrow(`sandbox-policy: deniedReadPaths entry "${root}" is a directory; provide a file path`)
@@ -459,6 +461,7 @@ describe('additional host read exclusions', () => {
   it('carries additions through per-call resolution without changing the mode', async () => {
     const ctx = new Context()
     try {
+      await ctx.plugin(PersistedSessionDataService)
       await ctx.plugin(SessionProjectionRegistry)
       await ctx.plugin(SandboxPolicyService, { deniedReadPaths: [resolve('secret.yaml')] })
       expect(ctx.sandboxPolicy.resolve().deniedReadPaths).toEqual([resolve('secret.yaml')])
@@ -471,6 +474,7 @@ describe('additional host read exclusions', () => {
   it('rejects relative exclusions at load', async () => {
     const ctx = new Context()
     try {
+      await ctx.plugin(PersistedSessionDataService)
       await ctx.plugin(SessionProjectionRegistry)
       await expect(ctx.plugin(SandboxPolicyService, { deniedReadPaths: ['secret.yaml'] })).rejects.toThrow('must be absolute host paths')
     } finally {
@@ -481,6 +485,7 @@ describe('additional host read exclusions', () => {
   it('resolves absent additions during direct programmatic construction', async () => {
     const ctx = new Context()
     try {
+      await ctx.plugin(PersistedSessionDataService)
       await ctx.plugin(SessionProjectionRegistry)
       const policy = new SandboxPolicyService(ctx, { mode: 'read-only' })
       expect(policy.resolve().deniedReadPaths).toBeUndefined()
