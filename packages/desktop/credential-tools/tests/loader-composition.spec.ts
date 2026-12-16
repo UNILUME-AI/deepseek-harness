@@ -11,6 +11,9 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include, { applyEntryPatches } from '@deepseek-ai/cordis-plugin-include'
 import { loadOverlayPatches } from '@deepseek-ai/dsh-app-boot'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import * as CredentialTools from '../src/index.ts'
 
@@ -32,8 +35,11 @@ async function boot(): Promise<Context> {
   root = await mkdtemp(join(tmpdir(), 'dsh-credential-tools-loader-'))
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
+    "- name: '@deepseek-ai/dsh-agent-loop-testkit'",
+    "- name: '@deepseek-ai/dsh-session-projection'",
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
+    "- name: '@deepseek-ai/dsh-tool-registry-native'",
     "- name: '@deepseek-ai/dsh-desktop-credential-tools'",
     '',
   ].join('\n'))
@@ -44,8 +50,11 @@ async function boot(): Promise<Context> {
   await ctx.plugin(Loader)
   ctx.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
+    ['@deepseek-ai/dsh-agent-loop-testkit', MemorySessionDataService],
+    ['@deepseek-ai/dsh-session-projection', SessionProjections],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
+    ['@deepseek-ai/dsh-tool-registry-native', NativeToolRegistry],
     ['@deepseek-ai/dsh-desktop-credential-tools', CredentialTools],
   ])
   const unreachable = (): never => { throw new Error('loader internal stub: unexpected call') }

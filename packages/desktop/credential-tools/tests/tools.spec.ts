@@ -8,6 +8,9 @@ import { Context } from '@deepseek-ai/cordis'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createCredentialTools, CREDENTIALS_FILL_TOOL, CREDENTIALS_LIST_TOOL, type CredentialToolBridge } from '../src/index.ts'
 import { credentialId, type CredentialFillResult, type CredentialListResult } from '../src/protocol.ts'
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
@@ -28,8 +31,11 @@ async function setup(results: {
   fill?: CredentialFillResult
 }): Promise<Fixture> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   const calls: Fixture['bridge']['calls'] = { list: 0, fill: [] }
   const bridge: CredentialToolBridge = {
     list: async () => {

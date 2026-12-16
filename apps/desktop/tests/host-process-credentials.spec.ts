@@ -24,20 +24,27 @@ process.on('message', message => {
     writeFileSync(join(process.argv[3], 'answers.json'), JSON.stringify(answers))
     return
   }
+  if (message.type === 'desktop-auth') {
+    process.send({ type: 'ready', url: 'http://127.0.0.1:1/' })
+    process.send({ type: 'credentials-list', requestId: 11 })
+    process.send({ type: 'credentials-fill', requestId: 12, credentialId: '00000000-0000-4000-8000-000000000001', fields: ['username', 'password'] })
+    return
+  }
   if (message.type !== 'shutdown') return
   process.send({ type: 'shutdown-complete' }, () => process.disconnect())
 })
-process.send({ type: 'ready', url: 'http://127.0.0.1:1/?token=fixture' })
-process.send({ type: 'credentials-list', requestId: 11 })
-process.send({ type: 'credentials-fill', requestId: 12, credentialId: '00000000-0000-4000-8000-000000000001', fields: ['username', 'password'] })
+process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' })
 `
 
 const INVALID_HOST = `
-process.send({ type: 'ready', url: 'http://127.0.0.1:1/?token=fixture' })
-process.send({ type: 'credentials-fill', requestId: 5, credentialId: 'x', fields: ['bogus'] })
 process.on('message', message => {
+  if (message.type === 'desktop-auth') {
+    process.send({ type: 'ready', url: 'http://127.0.0.1:1/' })
+    setTimeout(() => process.send({ type: 'credentials-fill', requestId: 5, credentialId: 'x', fields: ['bogus'] }), 50)
+  }
   if (message.type === 'shutdown') process.send({ type: 'shutdown-complete' }, () => process.disconnect())
 })
+process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' })
 `
 
 function projectWithHost(source = CREDENTIAL_HOST): string {

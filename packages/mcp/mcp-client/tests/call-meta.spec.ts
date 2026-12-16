@@ -11,6 +11,9 @@ import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { apply, type Config } from '../src/index.ts'
 import { createFixtureServer } from './fixture-server.ts'
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const { mockTransport } = vi.hoisted(() => ({ mockTransport: vi.fn<() => Transport>() }))
 vi.mock('../src/transport.ts', () => ({ createTransport: mockTransport }))
@@ -28,8 +31,11 @@ async function connect(transport: Config['transport'], hooks: CallHooks = {}, le
       await serving.close()
     }
   })
+  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
 
   const callTool = vi.spyOn(Client.prototype, 'callTool')
   onTestFinished(() => { callTool.mockRestore() })

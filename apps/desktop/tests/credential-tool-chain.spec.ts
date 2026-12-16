@@ -26,6 +26,9 @@ import type { DesktopBrowserLeaseId } from '@deepseek-ai/dsh-client-ui-sidebar-b
 import { createCredentialRequestHandler } from '../src/credential-host.ts'
 import { CredentialVault } from '../src/credential-vault.ts'
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const electronMock = vi.hoisted(() => {
   const mockDialog = {
@@ -124,8 +127,11 @@ describe('credential tool chain from vault to model-visible text', () => {
     const guest = methods as WebContents
     const { ctx, port } = chainFixture(guest)
     try {
+      await ctx.plugin(MemorySessionDataService)
+      await ctx.plugin(SessionProjections)
       await ctx.plugin(SystemPrompt)
       await ctx.plugin(ToolRuntime)
+      await ctx.plugin(NativeToolRegistry)
       const bridge = new DesktopCredentialBridge(port)
       for (const dispose of createCredentialTools(bridge).map(tool => ctx.tools.register(tool))) {
         ctx.effect(() => () => { dispose() }, 'test: chain tools')
