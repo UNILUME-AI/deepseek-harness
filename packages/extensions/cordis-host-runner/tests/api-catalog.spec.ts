@@ -30,9 +30,9 @@ describe('Host Cordis inspection catalog', () => {
   it('lists event signatures and includes agent request types for an exact listener', () => {
     expect(queryEventApi()).toHaveProperty('mode', 'catalog')
     expect(queryEventApi()).toHaveProperty('events.0.name', EVENT_API[0]!.name)
-    const result = queryEventApi('agent/request') as { referencedTypes: readonly { name: string }[] }
+    const result = queryEventApi('agent/pre-step') as { referencedTypes: readonly { name: string }[] }
     expect(result.referencedTypes.map(entry => entry.name)).toContain('Agent')
-    expect(queryEventApi('agent/request')).toHaveProperty('event.name', 'agent/request')
+    expect(queryEventApi('agent/pre-step')).toHaveProperty('event.name', 'agent/pre-step')
     expect(() => queryEventApi('absent/event', [])).toThrow('no catalogued Event named "absent/event"')
   })
 })
